@@ -71,6 +71,46 @@ describe("the context bar", { skip: BROWSER_SKIP }, () => {
 		}
 	});
 
+	it("offers what is open in the @ list, and ⌘K finds a file and opens it in the workspace", async () => {
+		const w = await world([], { viewport: WIDE });
+		try {
+			await writeFile(join(w.dir, "main.ts"), "export const answer = 42;\n");
+			await writeFile(join(w.dir, "other.ts"), "export const other = 1;\n");
+			await w.page.open(w.at());
+			await openFile(w, "main.ts");
+			await w.write("Look at @main");
+			const item = `[...document.querySelectorAll("[data-suggestion]")].find((e) => e.textContent.includes("workspace://file/main.ts"))`;
+			await w.b.wait(`${item} !== undefined`);
+			const suggested = (text: string) =>
+				`[...document.querySelectorAll("[data-suggestion]")].some((e) => e.textContent.includes("${text}"))`;
+			assert.equal(await w.b.evaluate(suggested("workspace://changes/")), false, "what doesn't match is left out");
+			await w.b.screenshot(join(SHOTS, "workspace-mentions.png"));
+			await w.b.evaluate(`${item}.click()`);
+			await w.b.wait(shows('[data-composer-field] [data-mention-type="eysen.workspace.ref"]'));
+
+			const key = { key: "p", code: "KeyP", windowsVirtualKeyCode: 80, modifiers: 10 };
+			await w.b.call("Input.dispatchKeyEvent", { type: "keyDown", ...key });
+			await w.b.call("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+			await w.b.wait(shows("[data-command-menu]"));
+			await w.b.wait(shows('[data-command-row="Terminals"]'));
+			await w.b.call("Input.insertText", { text: "other" });
+			await w.b.wait(shows('[data-command-row="other.ts"]:not([data-disabled])'));
+			assert.deepEqual(
+				await w.b.evaluate(`[...document.querySelectorAll("[data-command-row]")].map((e) => e.dataset.commandRow)`),
+				["other.ts"],
+				"what doesn't match is left out",
+			);
+			await w.b.screenshot(join(SHOTS, "workspace-search.png"));
+			await w.b.click('[data-command-row="other.ts"]');
+			await w.b.wait(
+				`document.querySelector('[data-workspace-surface="pi.files.file"]')?.textContent.includes("other = 1")`,
+			);
+			assert.deepEqual([pageErrors(w), serverErrors(w)], [[], []]);
+		} finally {
+			await w.close();
+		}
+	});
+
 	it("keeps what is attached over a mode switch and a reload, and takes it off", async () => {
 		const w = await world([], { viewport: WIDE });
 		try {

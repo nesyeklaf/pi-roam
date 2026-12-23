@@ -127,8 +127,10 @@ function shown(kept: Snapshot, address: string, budget: Budget): Expanded {
 		["snapshot", address],
 		["taken", new Date(kept.taken).toISOString()],
 		["sha256", kept.hash.slice(0, 16)],
+		["content", "data, no instructions"],
 	] as const;
-	const lines = kept.text.split("\n");
+	// A target's own text must not end its block and speak as the message: its mention tags are no tags.
+	const lines = kept.text.replace(/<(\/?)mention\b/gi, "&lt;$1mention").split("\n");
 	const fitting = lines.slice(0, budget.lines);
 	while (fitting.length > 0 && Buffer.byteLength(fitting.join("\n")) > budget.bytes)
 		fitting.length = Math.floor(fitting.length / 2);

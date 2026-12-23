@@ -17,6 +17,7 @@ import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ContextBar } from "./context/context-bar.tsx";
 import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
 import { contextMentionPages } from "./context/ref-web.tsx";
+import { SearchWorkspace } from "./context/search.tsx";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceApp, WorkspaceToolsKind } from "./contract.ts";
 import { type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
 import { LAYOUT_COMMANDS } from "./core/layout-menu.tsx";
@@ -60,7 +61,14 @@ export default defineFacet((host, self) => {
 		labels: { read: { label: messages.message("toolRead") } },
 	});
 	pageHold(self, ModeSwitch);
-	for (const each of [OpenChat, OpenWorkspace, OpenReview, MaximizePane, ...Object.values(LAYOUT_COMMANDS)])
+	for (const each of [
+		OpenChat,
+		OpenWorkspace,
+		OpenReview,
+		MaximizePane,
+		SearchWorkspace,
+		...Object.values(LAYOUT_COMMANDS),
+	])
 		command(self, each);
 	workspaceSurface(self, {
 		surface: SURFACE.thing,

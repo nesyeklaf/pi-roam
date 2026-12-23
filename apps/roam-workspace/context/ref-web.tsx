@@ -76,7 +76,7 @@ function SessionSource({ query, report, session, where }: SourceProps<RefSubject
 		const items = refs.flatMap((subject) => {
 			const label = labelOf(subject.uri, changes);
 			const score = rankLabel(query, label);
-			return score === undefined ? [] : [{ key: subject.uri, subject, label, hint: subject.uri, score }];
+			return score === 0 ? [] : [{ key: subject.uri, subject, label, hint: subject.uri, score }];
 		});
 		report({ query, items, done: true });
 	}, [query, report, shown, location, changes]);

@@ -44,6 +44,7 @@ import {
 	SessionSideProvider,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useCallback, useMemo, useState } from "react";
+import { SearchPage, SearchWorkspace } from "../context/search.tsx";
 import { usePublishShown } from "../context/use-shown.ts";
 import { type Mode, WorkspaceApp } from "../contract.ts";
 import type { Surface } from "../contract.web.ts";
@@ -111,6 +112,22 @@ function SessionWorkspaceView({
 	usePublishShown(session, mode, arrangement, ready ? surfaces : undefined, location);
 	useShown(session, side);
 	useCommand(MaximizePane, act.zoom);
+	useCommand(
+		SearchWorkspace,
+		surfaces === undefined
+			? undefined
+			: () => ({
+					page: (
+						<SearchPage
+							conversation={main}
+							openSurface={({ surface, tabs }) => act.open({ surface, tabs, piece: [] }, { focus: true })}
+							session={session}
+							side={side}
+							surfaces={[...surfaces.values()].filter((surface) => surface.menu)}
+						/>
+					),
+				}),
+	);
 	const open = useCallback<OpenConversation>(
 		(conversation) => {
 			if (conversation === main) act.focus(CHAT);
