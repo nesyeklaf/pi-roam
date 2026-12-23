@@ -163,6 +163,7 @@ Rules: target-api §18 ("Tool cards", the transcript's extension points, `Sessio
 | `PublicAddressParts` (`PublicAddressPartsAt` draws a slot) | `/v1/web/things` | where a link would work only on this device: a way to reach the Pi, under an invite link (`invite`) or in "Sign in another device" (`device`) |
 | `ShareParts` (`SharePartsAt` draws a slot) | `/v1/web/things` | what access given here lets people do through a plugin: atop a place's or a thing's Share (`share`) and in an invite link's sheet (`invite`) |
 | `SignInForm`, `SignInPress`, `RestoreBackup`, `ShowAround`, `RadiusMark`, `RadiusSignIn`, `RecoveryKeyRow` | `/v1/web/<plugin>` | their plugins' forms and marks |
+| `SessionTerminal { session, terminal }` | `/v1/web/terminals` | one terminal, live, without the pane's list and footer: a page may place several |
 | `SessionInfoPane`, `TerminalsPane`, `ChangesPaneToken`, `StepsPane` | `/v1/web/<plugin>` | side views a session opens (`useSessionSide().open`; the Changes pane at a conversation's key, the Files pane at `{ conversation?, spot? }`) |
 
 ## Recipes
