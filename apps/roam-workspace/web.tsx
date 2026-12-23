@@ -13,7 +13,10 @@ import {
 	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
+import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { ContextBar } from "./context/context-bar.tsx";
 import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
+import { contextMentionPages } from "./context/ref-web.tsx";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceApp, WorkspaceToolsKind } from "./contract.ts";
 import { type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
 import { LAYOUT_COMMANDS } from "./core/layout-menu.tsx";
@@ -22,6 +25,7 @@ import { SURFACE } from "./core/presets.ts";
 import { modeRoute } from "./core/route.ts";
 import { MaximizePane, WorkspaceAppView } from "./core/workspace-app.tsx";
 import { messages } from "./messages.ts";
+import { workspacePlugin } from "./plugin.ts";
 import { ThingSurface } from "./surfaces/thing.tsx";
 
 export default defineFacet((host, self) => {
@@ -44,6 +48,8 @@ export default defineFacet((host, self) => {
 		settings: { component: PolicySettings, read: POLICY_READ },
 	});
 	requestForm(self, ActionApproval);
+	contextMentionPages(self);
+	composerPart(self, { slot: "context", part: workspacePlugin.id("context-bar"), component: ContextBar });
 	switchesPage(self, WorkspaceToolsKind, {
 		makeRow: CheckRow,
 		title: messages.message("tools"),

@@ -1,0 +1,48 @@
+/* One row above the field that wraps, a phone's too. */
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-small) 0;
+	list-style: none;
+}
+
+.bar > li {
+	display: flex;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+/* Shown, but not going with the next message. */
+.quiet {
+	opacity: 0.6;
+}
+
+/* The chip's body is the switch: a box of its own, so it takes a press and shows its focus; the chip keeps its look. */
+.press {
+	display: flex;
+	align-items: center;
+	gap: inherit;
+	min-inline-size: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.popup {
+	max-inline-size: min(28rem, 90vw);
+	padding: var(--semantic-dimension-space-padding-medium);
+}
+
+.text {
+	margin-block: var(--semantic-dimension-space-gap-small);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font: var(--semantic-typography-ui-secondary);
+}

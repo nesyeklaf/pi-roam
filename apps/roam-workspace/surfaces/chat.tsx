@@ -3,7 +3,7 @@
 
 import { Notice } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { ConversationKey, Location } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation, SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
 import { useHeld } from "@earendil-works/pi-roam/v1/web";
 import { SessionHere } from "@earendil-works/pi-roam/v1/web/coding";
@@ -16,8 +16,10 @@ import {
 	Transcript,
 	TranscriptDock,
 	useMarkRead,
+	useSessionSide,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useCallback, useRef } from "react";
+import { useRefLinks } from "../context/ref-links.ts";
 import styles from "../core/workspace.module.css";
 
 /** A hold reading no member: what the reader may do there is all that is asked. */
@@ -27,9 +29,12 @@ const NO_READ = [] as const;
 export const ChatPane = memo(function ChatPane({
 	session,
 	main,
+	location,
 }: {
 	readonly session: SessionId;
 	readonly main: ConversationKey | undefined;
+	/** Where the conversation works: relative addresses in answers start there. */
+	readonly location: Location | undefined;
 }) {
 	const composer = useRef<SessionComposerHandle>(null);
 	// Showing the session is being here, as in the coding app.
@@ -38,10 +43,12 @@ export const ChatPane = memo(function ChatPane({
 	const feed = useHeld(AgentConversation, main === undefined ? undefined : { session, conversation: main }, NO_READ);
 	const writes = feed.kind === "ready" && feed.held.can.send !== undefined;
 	const quote = useCallback((quoted: Quote) => composer.current?.quote(quoted), []);
+	const root = useRef<HTMLDivElement>(null);
+	useRefLinks(root, useSessionSide(), location);
 	const pickModel = useCallback(() => composer.current?.pickModel(), []);
 	return (
 		<AttachDrop to={composer}>
-			<div className={styles.chat} data-workspace-chat={session}>
+			<div className={styles.chat} data-workspace-chat={session} ref={root}>
 				{error === undefined ? null : (
 					<Notice.Root semantic="warning">
 						<Notice.Icon />

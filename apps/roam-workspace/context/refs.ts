@@ -11,6 +11,7 @@ import {
 	nul,
 	obj,
 	oneOf,
+	opt,
 	type PiRoamPrincipal,
 	Server,
 	SessionId,
@@ -18,6 +19,7 @@ import {
 	str,
 	union,
 } from "@earendil-works/pi-roam/v1";
+import { Location } from "@earendil-works/pi-roam/v1/harness";
 import { defineMentionType } from "@earendil-works/pi-roam/v1/mentions";
 import { workspacePlugin } from "../plugin.ts";
 import { URI_MAX } from "./uri.ts";
@@ -31,8 +33,11 @@ export const RefMode = oneOf("live", "snapshot");
 /** How a reference goes with a message (see `RefMode`). */
 export type RefMode = Static<typeof RefMode>;
 
-/** What a reference's mention names: its address and how it goes. */
-export const RefSubject = obj({ uri: str({ min: 1, max: URI_MAX }), as: RefMode });
+/**
+ * What a reference's mention names: its address, how it goes, and where its relative path starts (`at`: where the
+ * conversation worked as it was attached; left out: where it works now).
+ */
+export const RefSubject = obj({ uri: str({ min: 1, max: URI_MAX }), as: RefMode, at: opt(Location) });
 
 /** What a reference's mention names (see `RefSubject`). */
 export type RefSubject = Static<typeof RefSubject>;

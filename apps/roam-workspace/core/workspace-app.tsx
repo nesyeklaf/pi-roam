@@ -4,7 +4,7 @@
 
 import { IconButton, Text } from "@earendil-works/elanor-react";
 import { Pi, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { type ConversationKey, ShownThings } from "@earendil-works/pi-roam/v1/harness";
+import { type ConversationKey, type Location, ShownThings } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AddIcon,
@@ -29,7 +29,12 @@ import {
 	PaneLayout,
 	zoomedGroup,
 } from "@earendil-works/pi-roam/v1/web/layout";
-import { MainConversationOf, type MainConversationTold, NOT_TOLD } from "@earendil-works/pi-roam/v1/web/sessions";
+import {
+	MainConversationOf,
+	type MainConversationTold,
+	NOT_TOLD,
+	useConversationLocation,
+} from "@earendil-works/pi-roam/v1/web/sessions";
 import { SubagentPane } from "@earendil-works/pi-roam/v1/web/subagents";
 import {
 	type OpenConversation,
@@ -39,6 +44,7 @@ import {
 	SessionSideProvider,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useCallback, useMemo, useState } from "react";
+import { usePublishShown } from "../context/use-shown.ts";
 import { type Mode, WorkspaceApp } from "../contract.ts";
 import type { Surface } from "../contract.web.ts";
 import { messages } from "../messages.ts";
@@ -100,6 +106,9 @@ function SessionWorkspaceView({
 	const { arrangement, saved, ready, act } = useArrangement(project, mode);
 	const surfaces = useSurfaces();
 	const side = useWorkspaceSide(act);
+	const works = useConversationLocation(session, main);
+	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
+	usePublishShown(session, mode, arrangement, ready ? surfaces : undefined, location);
 	useShown(session, side);
 	useCommand(MaximizePane, act.zoom);
 	const open = useCallback<OpenConversation>(
@@ -117,7 +126,14 @@ function SessionWorkspaceView({
 					<LayoutMenu act={act} mode={mode} saved={saved} zoomed={zoomedGroup(arrangement.tree) !== undefined} />
 					{/* Drawn once the stored layout is read: the first one would flash, and a press then would replace it. */}
 					{!ready || surfaces === undefined ? null : (
-						<Grid act={act} arrangement={arrangement} main={main} session={session} surfaces={surfaces} />
+						<Grid
+							act={act}
+							arrangement={arrangement}
+							location={location}
+							main={main}
+							session={session}
+							surfaces={surfaces}
+						/>
 					)}
 					{main === undefined ? null : <SessionCommands conversation={main} session={session} />}
 				</div>
@@ -143,17 +159,22 @@ function Grid({
 	arrangement,
 	surfaces,
 	act,
+	location,
 }: {
 	readonly session: SessionId;
 	readonly main: ConversationKey | undefined;
 	readonly arrangement: ReturnType<typeof useArrangement>["arrangement"];
 	readonly surfaces: SurfaceMap;
 	readonly act: ArrangementActions;
+	readonly location: Location | undefined;
 }) {
 	const { t } = useMessages(messages);
 	const text = useMessageText();
 	const { tree, views, focused } = arrangement;
-	const chat = useMemo(() => <ChatPane main={main} session={session} />, [main, session]);
+	const chat = useMemo(
+		() => <ChatPane location={location} main={main} session={session} />,
+		[location, main, session],
+	);
 	const panes = useMemo((): readonly Pane[] => {
 		const shown: Pane[] = [{ pane: CHAT, title: t("chat"), closable: false, keepMounted: true, content: chat }];
 		for (const [pane, view] of Object.entries(views) as [PaneId, View][]) {

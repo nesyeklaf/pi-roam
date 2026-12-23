@@ -52,12 +52,12 @@ export function contextMentions(self: FacetSelf): void {
 	});
 	mentionExpander(self, RefMention, {
 		ids: ({ uri }) => [["uri", uri]],
-		available: async ({ uri }, at, ctx) => {
+		available: async ({ uri, at: from }, at, ctx) => {
 			const ref = parseRef(uri);
 			if (ref === undefined) return { kind: "unavailable" };
 			if (ref.kind === "snapshot") return { kind: "readable" };
-			const tools = await at.tools(ctx);
-			const info = tools === undefined ? NO_MACHINE : await refInfo(ref, tools.env, ctx);
+			const env = await envOf(from, at, ctx);
+			const info = env.kind === "env" ? await refInfo(ref, env.env, ctx) : env;
 			return { kind: info.kind === "info" ? "readable" : "unavailable" };
 		},
 		expand,
@@ -65,7 +65,7 @@ export function contextMentions(self: FacetSelf): void {
 }
 
 async function expand(
-	{ uri, as }: RefSubject,
+	{ uri, as, at: from }: RefSubject,
 	at: ExpandAt,
 	budget: Budget,
 	ctx: Ctx<PiRoamPrincipal>,
@@ -77,10 +77,10 @@ async function expand(
 		const kept = await store.get({ id: ref.id }, ctx);
 		return kept === null ? unread(GONE) : shown(kept, uri, budget);
 	}
-	const tools = await at.tools(ctx);
-	if (tools === undefined) return unread(NO_MACHINE);
+	const env = await envOf(from, at, ctx);
+	if (env.kind !== "env") return unread(env);
 	if (as === "live") {
-		const info = await refInfo(ref, tools.env, ctx);
+		const info = await refInfo(ref, env.env, ctx);
 		if (info.kind !== "info") return unread(info);
 		return {
 			kind: "expanded",
@@ -92,11 +92,27 @@ async function expand(
 			content: [],
 		};
 	}
-	const read = await readRef(ref, tools.env, ctx);
+	const read = await readRef(ref, env.env, ctx);
 	if (read.kind !== "text") return unread(read);
 	const snapshot = { uri, taken: epochNow(), hash: hashOf(read.text), text: read.text.slice(0, SNAPSHOT_MAX) };
 	const id = await store.put(snapshot, ctx);
 	return shown(snapshot, formatRef({ kind: "snapshot", id }), budget);
+}
+
+/**
+ * The environment a reference is read in: the conversation's tools', or, for one attached before the conversation moved,
+ * the agents' at the place it was attached (`from`).
+ */
+async function envOf(
+	from: RefSubject["at"],
+	at: ExpandAt,
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<{ readonly kind: "env"; readonly env: ExecutionEnv } | Unread> {
+	const tools = await at.tools(ctx);
+	const same =
+		from === undefined || (tools?.location.machine === from.machine && tools.location.folder === from.folder);
+	const env = same ? tools?.env : await at.envAt(from, ctx);
+	return env === undefined ? NO_MACHINE : { kind: "env", env };
 }
 
 /** A reference that can't be read, as its mention says it. */
