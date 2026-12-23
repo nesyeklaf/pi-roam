@@ -65,6 +65,7 @@ import {
 } from "./chips.tsx";
 import styles from "./composer.module.css";
 import { ComposerButtons, keepFocusOnControls } from "./composer-buttons.tsx";
+import { ContextParts, type Contexts, takeContext } from "./composer-context.tsx";
 import { ChatMode, Queue, Send, SendOther, Stop } from "./composer-keys.ts";
 import {
 	type ComposerChat,
@@ -87,7 +88,7 @@ import { UploadNotices } from "./upload-notices.tsx";
 import { type AttachPartNow, type Deferred, type DraftUploads, useDraftUploads } from "./uploads.ts";
 
 /** The slots a composer takes unless its placing view picks (`ComposerProps.slots`): all of them. */
-const ALL_SLOTS: readonly ComposerPart["slot"][] = ["controls", "footer", "below", "suggestions", "attach"];
+const ALL_SLOTS: readonly ComposerPart["slot"][] = ["controls", "footer", "below", "suggestions", "attach", "context"];
 
 /** Where no `attach` part is (the slot dropped): no part attaches. */
 const NOWHERE: AttachPartNow = () => undefined;
@@ -135,6 +136,8 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 	const host = useHost();
 	// The mention the text at the open trigger names: a send makes it a chip.
 	const named = useRef<TriggerNamed | undefined>(undefined);
+	// What the `context` parts shown give a send.
+	const [contexts] = useState<Contexts>(() => new Map());
 	// How a send goes while Send's menu or a key submits it (`sendAs`); else a press of Send steers, to whom chat mode
 	// says.
 	const picked = useRef<{ readonly whenBusy: WhenBusy; readonly to: SendTo | undefined } | undefined>(undefined);
@@ -166,10 +169,15 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 			actions.current?.clearHistory();
 			const sendNumber = store.sent();
 			uploads.dismissLeftOut();
+			// Taken now: what showed as the person pressed Send, also when the send waits for its files. Outside a session
+			// no part shows.
+			const context = takeContext(contexts);
 			const send = (sent: Message, sentParts: readonly SendPart[]) => {
 				const { props, overlap } = latest.current;
-				void overlap((ctx) => props.send(sentParts, how, ctx)).then((result) => {
-					if (result.kind === "failed") store.refused(sent, result.error, sendNumber);
+				void overlap((ctx) => props.send(context.with(sentParts), how, ctx)).then((result) => {
+					if (result.kind !== "failed") return;
+					context.back();
+					store.refused(sent, result.error, sendNumber);
 				});
 			};
 			// Outside a session: once its host handed it over to the session it made, the page sends it there; until then a
@@ -206,16 +214,18 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 				case "waiting":
 					// Sent once its files landed; one failing puts it back where it was sent, its failed chip saying so
 					// with its notice (no focus taken: the person may be writing elsewhere).
-					void sending.landed.then((landed) =>
-						landed === undefined ? store.returned(message, sendNumber) : send(landed, toParts(landed)),
-					);
+					void sending.landed.then((landed) => {
+						if (landed !== undefined) return send(landed, toParts(landed));
+						context.back();
+						store.returned(message, sendNumber);
+					});
 					return;
 				case "deferred":
 					// Its held files go over with it into the session its host made.
 					sendOutside(sending.files);
 			}
 		},
-		[store, uploads, touch, t, host],
+		[store, uploads, touch, t, host, contexts],
 	);
 	// Elanor's `submit` calls `onSubmit` at once, or not at all. `to` left out: to whom chat mode says.
 	const sendAs = useCallback((whenBusy: WhenBusy, to?: SendTo) => {
@@ -333,6 +343,7 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 	const footers = slots.includes("footer");
 	const belows = slots.includes("below");
 	const suggesting = slots.includes("suggestions");
+	const adding = slots.includes("context") && where.session !== undefined;
 	// Steering or queueing means something only to a session's agent.
 	const menu = where.session === undefined ? undefined : sendAs;
 	const { chat } = props;
@@ -411,6 +422,7 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 					    nothing moves under the tap. */}
 					<Composer.Header className={styles.notices} onMouseDown={keepFocusOnControls}>
 						{header}
+						{adding ? <ContextParts contexts={contexts} where={where} /> : null}
 						{noticeText === undefined ? null : <EventNotice onClose={closeNotice} text={noticeText} />}
 						<DraftNotices onClose={onClose} store={store} />
 						<UploadNotices focus={focusText} retry={retry} uploads={uploads} />
@@ -439,6 +451,8 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
 			footers,
 			below,
 			header,
+			adding,
+			contexts,
 			noticeText,
 			closeNotice,
 			suggestions,

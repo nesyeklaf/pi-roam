@@ -23,6 +23,7 @@ import { collect } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey, Location } from "@earendil-works/pi-roam/v1/harness";
 import type {
 	MentionAvailability,
+	MentionPart,
 	MentionScope,
 	MentionTypeName,
 	MentionWhere,
@@ -1104,12 +1105,31 @@ export type TextItem = {
 };
 
 /**
+ * What a `context` part gives a send. `take` is called once as a send leaves the composer: the mentions that go after
+ * the message's words, and `back`, called when the send is refused or a file of it fails, so its message is the draft
+ * again.
+ */
+export type ComposerContext = {
+	readonly take: () => { readonly parts: readonly MentionPart[]; readonly back: () => void };
+};
+
+/**
+ * What a `context` part's component is rendered with, above the field: where the composer writes, and where the part
+ * reports what it adds to a send (`undefined`: nothing). `report` keeps its identity.
+ */
+export type ComposerContextProps = {
+	readonly where: MentionWhere;
+	readonly report: (context: ComposerContext | undefined) => void;
+};
+
+/**
  * One contribution to the composer, by the slot it prefers: a button beside Send (`controls`: voice), one in the row
  * below the field (`footer`), one in the row of chips under the composer's frame (`below`: centred, wrapping, all of
  * them at every width; a new session's Show me around, its ideas), completions at a typed trigger (`suggestions`):
  * mention chips of every mention type or of the named ones, or plain text from a source of its own; or how files from
  * the browser attach (`attach`: pasted, dropped or picked with the composer's Attach button, uploaded at once in a
- * session, at the send outside one, the first part in plugin order that reports an `Attach` taking them). Every entry
+ * session, at the send outside one, the first part in plugin order that reports an `Attach` taking them); or what goes
+ * with a session's send besides its message (`context`: shown above the field, given as mentions when it leaves). Every entry
  * of a slot is used, in plugin order; a composer takes the slots it has room for. The entries of one trigger character
  * merge into one list (its groups in plugin order); one whose character an earlier entry took with another `position`
  * or `spaces` is reported and left out.
@@ -1119,6 +1139,7 @@ export type ComposerPart =
 	| { readonly slot: "footer"; readonly part: string; readonly component: ComponentType<ComposerButtonProps> }
 	| { readonly slot: "below"; readonly part: string; readonly component: ComponentType<ComposerButtonProps> }
 	| { readonly slot: "attach"; readonly part: string; readonly component: ComponentType<AttacherProps> }
+	| { readonly slot: "context"; readonly part: string; readonly component: ComponentType<ComposerContextProps> }
 	| {
 			readonly slot: "suggestions";
 			readonly part: string;

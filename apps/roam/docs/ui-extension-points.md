@@ -134,7 +134,7 @@ Rules: [page.md](page.md) "Phone and desktop" (panes); target-api §21 "The pane
 | `entryRenderer(self, Entry, Render)` (`EntryRenderers`) | how another plugin's entry kind draws in a transcript | registry |
 | `toolCard(self, tool, card)` (`ToolCards`) | a tool call's card | registry |
 | `SessionParts`: `{ slot: "header", part, component }`, `sidePart({ token, title, icon, component, … })` | an item of a session frame's header; a view of a session's area ("+" menu, `useSessionSide().open`) | registry |
-| `composerPart(self, part)` (`ComposerParts`) | the composer's parts by `slot`: `controls` (beside Send), `footer` (the row below the field), `below` (chips under the frame), `suggestions` (a trigger's list: mentions or text), `attach` (how files attach) | registry |
+| `composerPart(self, part)` (`ComposerParts`) | the composer's parts by `slot`: `controls` (beside Send), `footer` (the row below the field), `below` (chips under the frame), `suggestions` (a trigger's list: mentions or text), `attach` (how files attach), `context` (what goes with a session's send besides its message, shown above the field) | registry |
 | `useSessionSide()`, `useOpenConversation()` | the session's area around the caller (open a view); open a subagent's conversation | hook |
 | `SessionMark`, `SessionLocation`, `LocationPicker`, `FirstLogin`, … | a session's status mark; where it works; the folder picker | token |
 | `ConversationPicker { session, value, onPick }` | a side pane's choice of the conversation it shows (the Files and Changes panes); nothing without subagents | token |
