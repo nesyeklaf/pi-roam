@@ -30,3 +30,23 @@ Rejected: presets inside the Coding app's area, whose layout store (`Areas`) is 
 
 ## D-007 The policy belongs to the project and holds in every mode
 2026-12-23. **Needs the owner's decision** (question 2). If it held only in Workspace Mode, switching to Chat Mode would bypass it.
+
+## D-008 Phase 00 approved, phases 01 to 07 may run
+2026-12-23. Owner's answers to the four questions of phase 00: "1. no, 2. per project, 3. yes, 4. yes".
+
+## D-009 Shell commands run without asking (settles D-006)
+2026-12-23. Accepted by the owner, against the recommendation. In a workspace project `bash` and terminal input are allowed by
+an explicit project rule, on by default. Kept from the task's fixed constraints: a command recognized as destructive, or one that
+names an excluded secret path, still asks.
+Consequence, to be said wherever the protection is described: recognizing commands by their text is best effort. The read rules
+bind Pi's file tools, `@` and `workspace://` references. They do not stop a shell command from reading a secret file.
+
+## D-010 The policy is set per project and holds in every mode (settles D-007)
+2026-12-23. Accepted by the owner. Off until switched on for a project; other projects are unchanged.
+
+## D-011 The existing suite runs in WSL
+2026-12-23. Accepted by the owner. Node 26, cargo, Chromium and a second checkout go into the home folder of `Ubuntu-26.04`.
+New tests and live checks run on Windows.
+
+## D-012 Core changes C0 to C3 approved
+2026-12-23. Accepted by the owner. Each is its own commit. C4 is not covered and is decided in phase 04.
