@@ -3,6 +3,7 @@
 import { collectedByKey, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import {
 	appView,
+	CheckRow,
 	command,
 	DescriptionIcon,
 	LockIcon,
@@ -11,8 +12,9 @@ import {
 	thingPage,
 	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
+import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
-import { ActionApproval, PolicyKind, WorkspaceApp } from "./contract.ts";
+import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceApp, WorkspaceToolsKind } from "./contract.ts";
 import { type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
 import { LAYOUT_COMMANDS } from "./core/layout-menu.tsx";
 import { ModeSwitch, OpenChat, OpenReview, OpenWorkspace } from "./core/mode-switch.tsx";
@@ -42,6 +44,15 @@ export default defineFacet((host, self) => {
 		settings: { component: PolicySettings, read: POLICY_READ },
 	});
 	requestForm(self, ActionApproval);
+	switchesPage(self, WorkspaceToolsKind, {
+		makeRow: CheckRow,
+		title: messages.message("tools"),
+		icon: ViewColumn2Icon,
+		switches: WORKSPACE_SWITCHES,
+		note: messages.message("toolsNote"),
+		hiddenLine: messages.message("toolsHidden"),
+		labels: { read: { label: messages.message("toolRead") } },
+	});
 	pageHold(self, ModeSwitch);
 	for (const each of [OpenChat, OpenWorkspace, OpenReview, MaximizePane, ...Object.values(LAYOUT_COMMANDS)])
 		command(self, each);

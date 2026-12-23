@@ -2,6 +2,7 @@
 // gives. Data only.
 
 import { admin, bool, method, obj, participant, str, viewer } from "@earendil-works/pi-roam/v1";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { PolicyRules } from "./context/policy.ts";
 import { messages } from "./messages.ts";
 import { workspacePlugin } from "./plugin.ts";
@@ -14,6 +15,12 @@ export const MODES = ["workspace", "review"] as const;
 
 /** One of the app's modes (see `MODES`). Chat Mode is the coding app, none of this app's. */
 export type Mode = (typeof MODES)[number];
+
+/** The agents' workspace tools, one switch each. */
+export const WORKSPACE_SWITCHES = ["read"] as const;
+
+/** The agents' workspace tools (`eysen__workspace__tools__…`): in effect everywhere from Pi down, off by its switches. */
+export const WorkspaceToolsKind = workspacePlugin.thing("tools", toolSwitches(WORKSPACE_SWITCHES, "Workspace tools"));
 
 /**
  * Workspace permissions: what the agents may do at and below its place without asking (`context/policy.ts`). A place

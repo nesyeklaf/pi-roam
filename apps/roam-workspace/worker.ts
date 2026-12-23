@@ -1,13 +1,37 @@
-// The plugin's worker facet, a session's agents' side: the policy's gate while they hold workspace permissions.
+// The plugin's worker facet, a session's agents' side: what references become in a message, the workspace tools, and the
+// policy's gate while the agents hold workspace permissions.
 
 import { contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
 import { WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
-import { againAll, againWhen, SessionHarness, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	againAll,
+	againWhen,
+	SessionHarness,
+	switchedTools,
+	switchesTools,
+	thingHarness,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import { policyHooks } from "./context/gate.ts";
-import { PolicyKind } from "./contract.ts";
+import { contextMentions, contextTools } from "./context/ref-worker.ts";
+import { PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
 import { workspacePlugin } from "./plugin.ts";
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	contextMentions(self);
+	switchesTools(self, WorkspaceToolsKind, {
+		description:
+			"What the person's workspace shows: read files, changes and snapshots by their workspace:// address.",
+		names: WORKSPACE_SWITCHES,
+		seed: "Workspace tools",
+	});
+	contribute(host, workspacePlugin.id("tools"), (self) => {
+		const harness = self.registry(SessionHarness);
+		switchedTools(
+			self,
+			WorkspaceToolsKind,
+			contextTools(() => harness.value),
+		);
+	});
 	contribute(host, workspacePlugin.id("policy"), (self) => {
 		const { session } = self.registry(WorkerRuntime).value;
 		const harness = self.registry(SessionHarness);

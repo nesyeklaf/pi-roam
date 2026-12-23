@@ -1,9 +1,13 @@
-// The plugin's server facet: the workspace permissions' rules and the approval request's type.
+// The plugin's server facet: the workspace permissions' rules, the approval request's type, the snapshots, the tools' switches.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
+import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { DEFAULT_POLICY, PolicyRules } from "./context/policy.ts";
-import { ActionApproval, PolicyKind } from "./contract.ts";
+import { SnapshotStore, serveSnapshots } from "./context/snapshots.ts";
+import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
 import { workspacePlugin } from "./plugin.ts";
 
 /** Each permissions thing's rules. */
@@ -13,8 +17,16 @@ const Rules = workspacePlugin.thingValue(PolicyKind, "rules", {
 	empty: DEFAULT_POLICY,
 });
 
+/** The workspace tools' switches. */
+const Switches = workspacePlugin.thingValue(WorkspaceToolsKind, "switches", switchesValue(WORKSPACE_SWITCHES));
+
 export default defineFacet((host, self) => {
 	serveRequestTypes(self, [ActionApproval]);
+	serveSnapshots(host);
+	self.contribute(SessionRemoved, async (session, ctx) => {
+		await (await ctx.get(SnapshotStore, {})).clear({ session }, ctx);
+	});
+	serveToolSwitches(host, WorkspaceToolsKind, WORKSPACE_SWITCHES, Switches);
 	thingServer(host, PolicyKind, {
 		values: [Rules],
 		implement: ({ thing, self }) => {
