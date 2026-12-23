@@ -21,9 +21,9 @@ not built yet. Paths are relative to `apps/roam/` unless they start with `packag
 | Need | API | Known |
 | --- | --- | --- |
 | A mode of its own over the same session | `appView` (`/v1/web`), switched by `?app=<id>` | [run] |
-| Pane grid: splits, tabs, drag, zoom, serializable tree | `PaneLayout`, `paneTree`, `splitPane`, `zoomPane`, `applyPaneEdit`, `parsePaneTree` (`/v1/web/layout`) | [run], zoom [code] |
+| Pane grid: splits, tabs, drag, zoom, serializable tree | `PaneLayout`, `paneTree`, `splitPane`, `zoomPane`, `applyPaneEdit`, `parsePaneTree` (`/v1/web/layout`) | [run] |
 | Chat inside our own app | `Transcript`, `TranscriptDock`, `SessionComposer` (`/v1/web/transcript`), `MainConversationOf` (`/v1/web/sessions`) | [run] |
-| Side views of other plugins (Changes, Files) in our grid | registry `SessionParts`: each entry renders from `{ session, conversation, piece, onPiece }` | [code]; the entry was mounted in the spike behind a hidden tab, not asserted |
+| Side views of other plugins (Changes, Files) in our grid | registry `SessionParts`: each entry renders from `{ session, conversation, piece, onPiece }` | [run]: Files, Terminals and Changes in phase 01 |
 | Shared state for person and agent | a `local` object with `members`, exposed through a `remote` | [run] |
 | Text in every model request, sent again only when it changed | `section(key, render)` in a `HarnessPlugins` extension | [run] |
 | Refuse or park a tool call, nested script calls included | `hook(ToolTask, { beforeTool })`; approval with `raiseAsAgents` and `RequestSettled` | block [run]; approval [run]: `docs/recipes/rc-approvals/test/e2e.test.ts` 7 of 7 on Windows, also across a server restart |
@@ -62,13 +62,13 @@ a screencast. WebView2 embedding was rejected (D-003).
 
 ## 4. Pi Roam core changes
 
-None is applied. C0, C1 and C2 were tried in the spike and reverted; they are in `spikes/integrated-spike.patch`. They pass
-Pi Roam's type check, and `composer.test.ts` gives the same results with and without C2 (22 passed, 3 failed, both on Windows).
+C0 and C1 are applied, one commit each. C2 was tried in the spike and reverted; it is in `spikes/integrated-spike.patch`.
+`composer.test.ts` gives the same results with and without C2 (22 passed, 3 failed, both on Windows).
 
 | Id | Files | Why the plugin API is not enough | Size | State |
 | --- | --- | --- | --- | --- |
-| C0 | `scripts/test.ts` (`logOf`) | On Windows the test runner fails before any test: it replaces only `/` in log names, and the names contain `\\`. | 1 line | tried, works |
-| C1 | `plugins/terminals/contract.web.ts`, `web.tsx`, new `session-terminal.tsx` | Only the whole pane is public; `TerminalView` and `Terminals` are private. Adds a component token `SessionTerminal { session, terminal }`. | about 45 lines, additive | tried, works |
+| C0 | `scripts/test.ts` (`logOf`) | On Windows the test runner fails before any test: it replaces only `/` in log names, and the names contain `\\`. | 1 line | applied |
+| C1 | `plugins/terminals/contract.web.ts`, `web.tsx`, new `session-terminal.tsx` | Only the whole pane is public; `TerminalView` and `Terminals` are private. Adds a component token `SessionTerminal { session, terminal }`. | about 45 lines, additive | applied, with a test |
 | C2 | `plugins/transcript/contract.web.ts`, `composer.tsx` | No composer slot can add parts to a send, and a replaced `Composer` cannot wrap the built-in one. Adds a `context` slot. | about 28 lines, additive | tried, works |
 | C3 | `plugins/terminals/` (`contract.ts`, the list and read methods) | A multiplexer needs the terminal list, open and close; references and search need the output as text for people. Exposes the existing contract and adds a read. | about 80 lines, additive | designed from code, **not tried** |
 | C4 | `plugins/terminals/` or our plugin | Command numbers need prompt marks from the shell. PowerShell and bash can be given a prompt function; other shells fall back to the whole output. | open | to be settled in phase 04 |
@@ -77,7 +77,9 @@ Pi Roam's type check, and `composer.test.ts` gives the same results with and wit
 proposed upstream alone. Upstream rules (`docs/process.md`) want Mario's yes for `/v1*` changes, so a proposal needs that first.
 Chord and Durable are not touched.
 
-## 5. Target structure [plan]
+## 5. Structure
+
+Built: the root files, `core/`, `surfaces/chat.tsx`, `surfaces/thing.tsx`, `test/`. The rest is [plan].
 
 ```text
 apps/roam-workspace/            the plugin eysen.workspace, one plugin, installed as a folder source
@@ -92,6 +94,11 @@ apps/roam-workspace/            the plugin eysen.workspace, one plugin, installe
 
 It must be a workspace of the root `package.json` (`apps/*` already matches), with exact dependency versions.
 Pi Roam's test runner only knows `apps/roam`, so its own tests run through `/v1/testing/register`.
+
+**Layouts (built).** An arrangement is a pane tree, a view per pane (`surface`, `piece`) and the pane in focus. Each project has
+one for Workspace, one for Review and the saved ones, in a page slot (browser storage, D-013). Only ids are stored; a surface
+whose plugin is missing is left out and comes back with it. The tree's group ids are ours: `paneTree` gives every
+one-group tree the same id, and a tree joined from several of those does not read back from storage.
 
 ## 6. Contracts [plan]
 

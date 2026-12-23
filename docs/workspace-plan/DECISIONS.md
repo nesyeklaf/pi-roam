@@ -50,3 +50,9 @@ New tests and live checks run on Windows.
 
 ## D-012 Core changes C0 to C3 approved
 2026-12-23. Accepted by the owner. Each is its own commit. C4 is not covered and is decided in phase 04.
+
+## D-013 Layouts are stored in the browser, per project
+2026-12-23. Accepted. A page slot, as Pi Roam's own Coding app keeps its area: a phone and a desktop want different layouts, and
+no server write happens while a divider is dragged. Seen live: kept over a reload and a server restart on the same address.
+Consequence: another browser, device, port or address starts with the preset. Saved layouts do not travel either.
+Rejected for now: a server store per person. It can be added behind `core/project-layouts.ts` if the owner wants it.

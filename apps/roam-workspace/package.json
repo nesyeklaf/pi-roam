@@ -1,0 +1,31 @@
+{
+	"name": "@eysen/pi-roam-workspace",
+	"version": "0.1.0",
+	"private": true,
+	"description": "A session's chat, code, terminals, browser and notes side by side, sharing one context with its agent.",
+	"keywords": [
+		"pi-roam-plugin"
+	],
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"exports": {
+		"./contract": "./contract.ts",
+		"./contract.web": "./contract.web.ts"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.11.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "1.11.0",
+		"@testing-library/dom": "10.4.2"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . --noEmit && biome check --error-on-warnings . && node --conditions=source --disable-warning=ExperimentalWarning ../roam/src/bin.ts plugin check .",
+		"test": "node --conditions=source --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/**/*.test.ts\"",
+		"test:page": "node --conditions=source --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/**/*.test.tsx\""
+	}
+}

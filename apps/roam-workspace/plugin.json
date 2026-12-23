@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "eysen.workspace",
+	"version": "0.1.0",
+	"title": "Workspace Mode",
+	"description": "A session's chat, code, terminals, browser and notes side by side, sharing one context with its agent.",
+	"icon": "view_column_2",
+	"requires": ["pi.layout", "pi.transcript", "pi.sessions"]
+}
