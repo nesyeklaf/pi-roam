@@ -112,6 +112,6 @@ describe("the composer's context parts", () => {
 		await send("Look");
 		await waitFor(() => assert.equal(sent.length, 1));
 		assert.deepEqual(sent[0], ["Look"]);
-		assert.equal(document.querySelector("[data-test-context]"), null);
+		assert.ok(document.querySelector("[data-test-context]") === null);
 	});
 });

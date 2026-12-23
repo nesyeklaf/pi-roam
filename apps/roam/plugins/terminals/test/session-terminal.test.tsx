@@ -45,6 +45,6 @@ describe("a session's terminal by itself", () => {
 		const { page, session } = await terminalsPage();
 		page.render(<SessionTerminalView session={session} terminal={"gone" as TerminalId} />);
 		await waitFor(() => assert.ok(document.body.textContent?.includes("Not available")));
-		assert.equal(document.querySelector("[data-terminal]"), null);
+		assert.ok(document.querySelector("[data-terminal]") === null);
 	});
 });
