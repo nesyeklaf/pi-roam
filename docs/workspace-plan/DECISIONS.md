@@ -56,3 +56,12 @@ New tests and live checks run on Windows.
 no server write happens while a divider is dragged. Seen live: kept over a reload and a server restart on the same address.
 Consequence: another browser, device, port or address starts with the preset. Saved layouts do not travel either.
 Rejected for now: a server store per person. It can be added behind `core/project-layouts.ts` if the owner wants it.
+
+## D-014 A secret a person mentions is withheld from the model, and such a conversation is not compacted
+2026-12-23. Accepted for now. Pi Roam's own `@file` reads the file as the message is sent, before any hook. The gate takes the
+text out of every request to the model. A compaction sends the stored entries to a model past that hook, and a hook there can
+only decline or give a summary, so the gate declines while such a mention would be in it.
+Consequence: that conversation can't be compacted ("Nothing to compact yet") and ends at the model's context limit. A new session
+is the way out.
+Better, not done: a small core change (C5, about 25 lines in the mentions plugin) letting a plugin refuse a mention before it is
+read. Nothing would be stored, and compaction would stay. It is outside the core changes the owner approved (D-012).

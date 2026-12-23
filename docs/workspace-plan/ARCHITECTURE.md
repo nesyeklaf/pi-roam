@@ -62,14 +62,14 @@ a screencast. WebView2 embedding was rejected (D-003).
 
 ## 4. Pi Roam core changes
 
-C0 and C1 are applied, one commit each. C2 was tried in the spike and reverted; it is in `spikes/integrated-spike.patch`.
-`composer.test.ts` gives the same results with and without C2 (22 passed, 3 failed, both on Windows).
+C0, C1 and C2 are applied, one commit each.
+`composer.test.ts` passes in WSL with C2; on Windows 3 of its 25 cases fail with and without it.
 
 | Id | Files | Why the plugin API is not enough | Size | State |
 | --- | --- | --- | --- | --- |
 | C0 | `scripts/test.ts` (`logOf`) | On Windows the test runner fails before any test: it replaces only `/` in log names, and the names contain `\\`. | 1 line | applied |
 | C1 | `plugins/terminals/contract.web.ts`, `web.tsx`, new `session-terminal.tsx` | Only the whole pane is public; `TerminalView` and `Terminals` are private. Adds a component token `SessionTerminal { session, terminal }`. | about 45 lines, additive | applied, with a test |
-| C2 | `plugins/transcript/contract.web.ts`, `composer.tsx` | No composer slot can add parts to a send, and a replaced `Composer` cannot wrap the built-in one. Adds a `context` slot. | about 28 lines, additive | tried, works |
+| C2 | `plugins/transcript/contract.web.ts`, `composer.tsx` | No composer slot can add parts to a send, and a replaced `Composer` cannot wrap the built-in one. Adds a `context` slot. | about 120 lines with its own file, additive | applied, with a test |
 | C3 | `plugins/terminals/` (`contract.ts`, the list and read methods) | A multiplexer needs the terminal list, open and close; references and search need the output as text for people. Exposes the existing contract and adds a read. | about 80 lines, additive | designed from code, **not tried** |
 | C4 | `plugins/terminals/` or our plugin | Command numbers need prompt marks from the shell. PowerShell and bash can be given a prompt function; other shells fall back to the whole output. | open | to be settled in phase 04 |
 
@@ -109,14 +109,16 @@ time, source and content hash, addressed as `workspace://snapshot/<id>`.
 **Awareness.** One JSON map per session, at most 2 KB, metadata only: names, counts, states, line ranges. Never file text, page
 text, console text or terminal output. Text from a page's title or URL is cut, escaped and labelled untrusted.
 
-**Policy.** One function `decide(action, target) -> allow | ask | deny` used by every tool, by the gate over Pi's own tools
+**Policy (built).** A project takes it by adding the thing "Workspace permissions" (D-010). One function `decide(action, target) -> allow | ask | deny` used by every tool, by the gate over Pi's own tools
 (`read`, `write`, `edit`, `bash`, terminals, MCP) and by reference expansion.
 
 | Class | Default |
 | --- | --- |
 | Read in the project | allow |
 | Read of `.env*`, key files, credential stores, private vault folders | deny |
-| Write, run, browser action | ask; a rule may allow it |
+| Shell commands and terminal input | allow (D-009); a rule may make them ask |
+| Write, browser action, MCP and other plugins' tools | ask; a rule may allow it |
+| Write to a secret, a command naming one | always ask |
 | Destructive actions, sign-in forms, password fields | always ask, no rule can allow |
 
 **Limit.** A shell command can read any file its user can read. No pattern check makes that safe. So `bash` and terminal input

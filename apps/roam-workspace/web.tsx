@@ -1,8 +1,18 @@
-// The plugin's page facet: the app, the mode switch, the commands and the surface for things.
+// The plugin's page facet: the app, the mode switch, the commands, the surface for things and the permissions' settings.
 
 import { collectedByKey, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, command, DescriptionIcon, pageHold, ViewColumn2Icon } from "@earendil-works/pi-roam/v1/web";
-import { WorkspaceApp } from "./contract.ts";
+import {
+	appView,
+	command,
+	DescriptionIcon,
+	LockIcon,
+	pageHold,
+	requestForm,
+	thingPage,
+	ViewColumn2Icon,
+} from "@earendil-works/pi-roam/v1/web";
+import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
+import { ActionApproval, PolicyKind, WorkspaceApp } from "./contract.ts";
 import { type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
 import { LAYOUT_COMMANDS } from "./core/layout-menu.tsx";
 import { ModeSwitch, OpenChat, OpenReview, OpenWorkspace } from "./core/mode-switch.tsx";
@@ -24,6 +34,14 @@ export default defineFacet((host, self) => {
 		component: WorkspaceAppView,
 		route: modeRoute,
 	});
+	thingPage(self, PolicyKind, {
+		title: messages.message("policy"),
+		icon: LockIcon,
+		views: [],
+		configuration: true,
+		settings: { component: PolicySettings, read: POLICY_READ },
+	});
+	requestForm(self, ActionApproval);
 	pageHold(self, ModeSwitch);
 	for (const each of [OpenChat, OpenWorkspace, OpenReview, MaximizePane, ...Object.values(LAYOUT_COMMANDS)])
 		command(self, each);

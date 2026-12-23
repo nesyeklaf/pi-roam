@@ -28,7 +28,7 @@ Status: built and checked live. Open: the full existing suite against its baseli
 - [x] `npm run check` at the root and in `apps/roam-workspace` pass (the root check does not cover the new package)
 - [x] New tests pass
 - [x] Checked live in a running Pi, at 1500x950 and 390x844
-- [ ] No new failures in the existing suite: the baseline is still running in WSL, the comparison run comes after it
+- [ ] No new failures in the existing suite: the baseline is done, the comparison run is under way
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 
 ## Evidence
@@ -40,6 +40,9 @@ Status: built and checked live. Open: the full existing suite against its baseli
 | `test/modes.test.ts`, Windows, real server and Chrome | 3 of 3. A `bash` call keeps running through Workspace, Review, Chat, Workspace; same messages, same unsent draft; its end arrives. Layout kept over a reload; save, restore, reset, maximize. Phone: one pane at a time, nothing overflows |
 | `test/layout.test.tsx`, WSL | 17 of 17. Red on Windows: the component test stage fails every case on the SSH plugin's start error there |
 | Live Pi on Windows (`--dir`, port 4871) with a scripted model | Chat, Workspace, Review, Workspace, Debugging preset, `restart`, phone: same conversation and draft each time, the layout is back after the restart, Review shows a real Git diff |
+
+Baseline, unmodified `a8cc617345` in WSL: 12,900 tests, 12,845 passed, 14 failed, the rest skipped. The failures are in
+`install-pieces`, `mcp/files-page`, `prompt/agents-files-session` and `coding/requests-cards`.
 
 Not checked: keyboard moves of panes and dragging them (Pi Roam's own `PaneLayout` behaviour, not tested again here); the saved
 layouts' menu at phone width; two people in one session.
