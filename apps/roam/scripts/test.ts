@@ -650,7 +650,7 @@ function writeTimings(path: string): void {
 
 /** A job's log file. */
 function logOf(job: Job): string {
-	return join(logs, `${job.name.replaceAll("/", "__")}.log`);
+	return join(logs, `${job.name.replaceAll(/[\\/]/g, "__")}.log`);
 }
 
 /**
