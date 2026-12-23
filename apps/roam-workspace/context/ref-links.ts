@@ -32,9 +32,14 @@ export function useRefLinks(
 		};
 		mark(within);
 		const observer = new MutationObserver((changes) => {
-			for (const change of changes) for (const node of change.addedNodes) mark(node);
+			for (const { target, addedNodes } of changes) {
+				for (const node of addedNodes) mark(node);
+				// An answer arriving word by word: its code span is there before the address in it is whole.
+				const span = (target instanceof Element ? target : target.parentElement)?.closest("code");
+				if (span) mark(span);
+			}
 		});
-		observer.observe(within, { childList: true, subtree: true });
+		observer.observe(within, { childList: true, subtree: true, characterData: true });
 		const press = (event: MouseEvent | KeyboardEvent): void => {
 			if (event instanceof KeyboardEvent && event.key !== "Enter") return;
 			const span = event.target instanceof Element ? event.target.closest(`[${MARK}]`) : null;

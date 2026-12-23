@@ -100,14 +100,15 @@ one for Workspace, one for Review and the saved ones, in a page slot (browser st
 whose plugin is missing is left out and comes back with it. The tree's group ids are ours: `paneTree` gives every
 one-group tree the same id, and a tree joined from several of those does not read back from storage.
 
-## 6. Contracts [plan]
+## 6. Contracts
 
-**References.** `workspace://<surface>/<path>[#fragment]` parses to a tagged union, and formats back to the same text. A
-reference has `resolve` (read, budgeted), `open` (focus it on the page) and `snapshot`. Snapshots are immutable records with
-time, source and content hash, addressed as `workspace://snapshot/<id>`.
+**References (built).** `workspace://<surface>/<path>[#fragment]` parses to a tagged union and formats back to the same text
+(`context/uri.ts`). It goes with a message `live` (address and size; the agent reads it with `workspace.read`) or as a `snapshot`
+(text within the message's budget, kept whole with time and hash under `workspace://snapshot/<id>`, the last 100 per session). Both
+are read on the session's worker through its tools' environment. Secrets are refused there, with or without a policy.
 
-**Awareness.** One JSON map per session, at most 2 KB, metadata only: names, counts, states, line ranges. Never file text, page
-text, console text or terminal output. Text from a page's title or URL is cut, escaped and labelled untrusted.
+**Awareness (built).** The workspace's state, at most 2,000 characters, as a mention on the message when it changed (D-015). Metadata
+only: names, places, addresses. Never file text, page text or terminal output.
 
 **Policy (built).** A project takes it by adding the thing "Workspace permissions" (D-010). One function `decide(action, target) -> allow | ask | deny` used by every tool, by the gate over Pi's own tools
 (`read`, `write`, `edit`, `bash`, terminals, MCP) and by reference expansion.

@@ -65,3 +65,10 @@ Consequence: that conversation can't be compacted ("Nothing to compact yet") and
 is the way out.
 Better, not done: a small core change (C5, about 25 lines in the mentions plugin) letting a plugin refuse a mention before it is
 read. Nothing would be stored, and compaction would stay. It is outside the core changes the owner approved (D-012).
+
+## D-015 The workspace's state travels with the message
+2026-12-23. Accepted. Changes how D-005 is used. What the workspace shows is a mention on the message, sent when it changed since the
+last one. The person sees its exact text before it goes and can turn it off, the prompt cache stays valid (nothing in the system prompt
+changes), and the conversation keeps what was true at that moment.
+Consequence: in a long turn the state is as old as the last message. The shared server object of D-005 is built in phase 07 with
+`workspace.inspect`, its first reader.

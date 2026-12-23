@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { BROWSER_SKIP, DESKTOP, SHOTS } from "@earendil-works/pi-roam/v1/testing";
+import { BROWSER_SKIP, DESKTOP, PHONE, SHOTS } from "@earendil-works/pi-roam/v1/testing";
 import { pageErrors, serverErrors, type World, world } from "./world.ts";
 
 const WIDE = { ...DESKTOP, width: 1500, height: 950 };
@@ -126,6 +126,22 @@ describe("the context bar", { skip: BROWSER_SKIP }, () => {
 			await w.b.wait(shows("[data-workspace-ref]"));
 			await w.b.click("[data-workspace-ref-remove]");
 			await w.b.wait(`!${shows("[data-workspace-context]")}`);
+			assert.deepEqual([pageErrors(w), serverErrors(w)], [[], []]);
+		} finally {
+			await w.close();
+		}
+	});
+
+	it("wraps above the field on a phone, nothing overflowing", async () => {
+		const w = await world([], { viewport: PHONE });
+		try {
+			await w.page.open(w.at());
+			await w.b.click("[data-workspace-attach]");
+			await w.b.wait(shows('[data-workspace-attach-ref="workspace://changes/"]'));
+			await w.b.click('[data-workspace-attach-ref="workspace://changes/"]');
+			await w.b.wait(shows("[data-workspace-ref]"));
+			assert.equal(await w.b.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+			await w.b.screenshot(join(SHOTS, "context-bar-phone.png"));
 			assert.deepEqual([pageErrors(w), serverErrors(w)], [[], []]);
 		} finally {
 			await w.close();

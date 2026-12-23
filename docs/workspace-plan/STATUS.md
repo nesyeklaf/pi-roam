@@ -2,15 +2,14 @@
 
 Updated: 2026-12-23. Branch: `feat/eysen-workspace`, local only.
 
-**Now:** phase 01 is built and checked live; the full existing suite runs in WSL to be compared with its baseline. Phase 02 has C2,
-the policy and the gate.
-**Next step:** compare the suite, close phase 01. Phase 02: references (`workspace://`), awareness, Context Bar, `@` groups.
+**Now:** phases 01 and 02 are built and checked live. The full existing suite runs in WSL to be compared with its baseline.
+**Next step:** read the comparison, close both phases, start phase 03 (editor and explorer).
 
 | Phase | State |
 | --- | --- |
 | [00 Spike](phases/phase-00-spike.md) | done, approved |
 | [01 Foundation](phases/phase-01-foundation.md) | built, suite comparison open |
-| [02 Context](phases/phase-02-context.md) | in progress |
+| [02 Context](phases/phase-02-context.md) | built, suite comparison open |
 | [03 Editor](phases/phase-03-editor.md) | not started |
 | [04 Terminal](phases/phase-04-terminal.md) | not started |
 | [05 Browser](phases/phase-05-browser.md) | not started |
