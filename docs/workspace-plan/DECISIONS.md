@@ -1,0 +1,32 @@
+# Decisions
+
+Append only. A changed decision gets a new entry that names the old one.
+
+## D-001 Work on `feat/eysen-workspace`, no push
+2026-12-23. Accepted (given in the task). Branched from `main` at `a8cc617345`.
+
+## D-002 `eysen.workspace` is an external plugin in `apps/roam-workspace`
+2026-12-23. Proposed. `apps/roam/plugins/` accepts only `pi.<folder>` names (`test/built-in-manifests.test.ts`).
+Rejected: naming it `pi.workspace` (claims an upstream name); several plugins (each bundles its own copy of shared contracts).
+
+## D-003 Browser: headless system Chrome over a CDP pipe, streamed to a canvas
+2026-12-23. Proposed. It works in every Pi Roam client, a phone included, because Pi Roam is a web app.
+Rejected:
+- WebView2 in the Windows shell: only that shell would have it, and the C# host and its bridge would have to change.
+- Playwright: a large dependency for what about ten CDP domains give.
+- `--remote-debugging-port`: any local process could drive the browser.
+- An iframe: forbidden by the task, and most sites refuse framing.
+
+## D-004 Workspace Mode is an app of its own (`appView`), not a change to the Coding app
+2026-12-23. Proposed. Chat Mode stays the unchanged Coding app. Both show the same session; transcript, run and draft are not
+in the app. Review Mode is a second layout of the workspace app around the Changes pane.
+Rejected: presets inside the Coding app's area, whose layout store (`Areas`) is private.
+
+## D-005 Shared surface state is a server `local` object
+2026-12-23. Proposed. See ARCHITECTURE, trap 1.
+
+## D-006 `bash` and terminal input always count as Act
+2026-12-23. **Needs the owner's decision** (question 1 in `phases/phase-00-spike.md`).
+
+## D-007 The policy belongs to the project and holds in every mode
+2026-12-23. **Needs the owner's decision** (question 2). If it held only in Workspace Mode, switching to Chat Mode would bypass it.

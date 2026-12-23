@@ -1,0 +1,554 @@
+diff --git a/apps/roam/plugins/terminals/contract.web.ts b/apps/roam/plugins/terminals/contract.web.ts
+index 7eb01b1256..9ae58c53e8 100644
+--- a/apps/roam/plugins/terminals/contract.web.ts
++++ b/apps/roam/plugins/terminals/contract.web.ts
+@@ -1,6 +1,7 @@
+ // The terminals plugin's web contract (`@earendil-works/pi-roam/v1/web/terminals`): its side entry's token.
+ // Another page part (a tool card's "Open window N") opens a terminal beside the conversation through it.
+ 
++import type { SessionId } from "@earendil-works/pi-roam/v1";
+ import { plugin } from "@earendil-works/pi-roam/v1/web";
+ import type { TerminalId } from "./contract.ts";
+ 
+@@ -9,3 +10,9 @@ const terminalsWeb = plugin("pi.terminals");
+ 
+ /** The Terminals pane, a side entry of `SessionParts` showing one terminal (none: the session's newest running one). */
+ export const TerminalsPane = terminalsWeb.sidePart<TerminalId | undefined>("pane");
++
++/** What `SessionTerminal` takes: the session and one of its terminals. */
++export type SessionTerminalProps = { readonly session: SessionId; readonly terminal: TerminalId };
++
++/** One terminal, live, without the pane's list and footer: for a page that places several at once. */
++export const SessionTerminal = terminalsWeb.component<SessionTerminalProps>("session-terminal");
+diff --git a/apps/roam/plugins/terminals/session-terminal.tsx b/apps/roam/plugins/terminals/session-terminal.tsx
+new file mode 100644
+index 0000000000..002e59b4e5
+--- /dev/null
++++ b/apps/roam/plugins/terminals/session-terminal.tsx
+@@ -0,0 +1,36 @@
++// One terminal of a session for another plugin's page (`SessionTerminal`): the pane's own live view (`terminal-view.tsx`)
++// over the session's `Terminals`, without the pane's list, switcher and footer. The person's access to the terminal's
++// machine decides what it carries, as in the pane.
++
++import type { SessionId } from "@earendil-works/pi-roam/v1";
++import { ErrorLine, NotAvailable, useHeld } from "@earendil-works/pi-roam/v1/web";
++import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
++import type { SessionTerminalProps } from "./contract.web.ts";
++import { Terminals } from "./own.ts";
++import { TerminalView } from "./terminal-view.tsx";
++import { useViewConnection } from "./view-connection.ts";
++
++const READ = ["terminals"] as const;
++
++/** Terminal `terminal` of `session`, live (see the file's head). */
++export function SessionTerminalView({ session, terminal }: SessionTerminalProps) {
++	const hold = useHeld(Terminals, { session: session as SessionId }, READ);
++	const machines = useMachines(session);
++	const connection = useViewConnection();
++	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
++	if (hold.kind !== "ready" || machines.kind !== "ready") return null;
++	const row = hold.held.data.terminals.rows.find((each) => each.terminal === terminal);
++	if (row === undefined) return <NotAvailable />;
++	const access = machines.rows.find((each) => each.machine === row.location.machine)?.access ?? "none";
++	return (
++		<TerminalView
++			access={access === "use" ? "use" : "read"}
++			key={`${terminal}:${access}`}
++			offerFit={connection.offer}
++			onState={connection.tell}
++			run={row.run}
++			terminal={terminal}
++			terminals={hold.held.plain}
++		/>
++	);
++}
+diff --git a/apps/roam/plugins/terminals/web.tsx b/apps/roam/plugins/terminals/web.tsx
+index 095bdcb6d2..0018bdc5e5 100644
+--- a/apps/roam/plugins/terminals/web.tsx
++++ b/apps/roam/plugins/terminals/web.tsx
+@@ -1,16 +1,17 @@
+ // The terminals plugin's web facet: the Terminals pane, a machine's terminals in its Settings, the tools' cards.
+ 
+ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+-import { CheckRow, TerminalIcon } from "@earendil-works/pi-roam/v1/web";
++import { CheckRow, Components, componentOf, TerminalIcon } from "@earendil-works/pi-roam/v1/web";
+ import { MachineSettingsParts } from "@earendil-works/pi-roam/v1/web/environments";
+ import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
+ import { SessionParts, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
+ import { terminalsCommands } from "./commands.ts";
+ import { TERMINAL_SWITCHES, TerminalToolsKind } from "./contract.ts";
+-import { TerminalsPane } from "./contract.web.ts";
++import { SessionTerminal, TerminalsPane } from "./contract.web.ts";
+ import { MachineTerminalsPart } from "./machine-terminals-part.tsx";
+ import { messages } from "./messages.ts";
+ import { terminalsPlugin } from "./plugin.ts";
++import { SessionTerminalView } from "./session-terminal.tsx";
+ import { TerminalsCommands } from "./side-commands.tsx";
+ import { terminalRoute } from "./terminal-route.ts";
+ import { TerminalsPane as TerminalsPaneView } from "./terminals-pane.tsx";
+@@ -35,6 +36,7 @@ export default defineFacet((_host, self) => {
+ 	self.contribute(MachineSettingsParts, [
+ 		{ slot: "end", part: terminalsPlugin.id("machine-terminals"), component: MachineTerminalsPart },
+ 	]);
++	self.contribute(Components, [componentOf(SessionTerminal, SessionTerminalView)]);
+ 	terminalToolCards(self);
+ 	terminalsCommands(self);
+ 	self.contribute(Translations, messages.translations);
+diff --git a/apps/roam/plugins/transcript/composer.tsx b/apps/roam/plugins/transcript/composer.tsx
+index 9367984c10..38f4017958 100644
+--- a/apps/roam/plugins/transcript/composer.tsx
++++ b/apps/roam/plugins/transcript/composer.tsx
+@@ -135,6 +135,8 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
+ 	const host = useHost();
+ 	// The mention the text at the open trigger names: a send makes it a chip.
+ 	const named = useRef<TriggerNamed | undefined>(undefined);
++	// What the `context` parts add to every send, by part.
++	const context = useRef(new Map<string, readonly SendPart[]>());
+ 	// How a send goes while Send's menu or a key submits it (`sendAs`); else a press of Send steers, to whom chat mode
+ 	// says.
+ 	const picked = useRef<{ readonly whenBusy: WhenBusy; readonly to: SendTo | undefined } | undefined>(undefined);
+@@ -168,7 +170,9 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
+ 			uploads.dismissLeftOut();
+ 			const send = (sent: Message, sentParts: readonly SendPart[]) => {
+ 				const { props, overlap } = latest.current;
+-				void overlap((ctx) => props.send(sentParts, how, ctx)).then((result) => {
++				const added = [...context.current.values()].flat();
++				const all = added.length === 0 ? sentParts : [...sentParts, "\n", ...added];
++				void overlap((ctx) => props.send(all, how, ctx)).then((result) => {
+ 					if (result.kind === "failed") store.refused(sent, result.error, sendNumber);
+ 				});
+ 			};
+@@ -411,6 +415,17 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
+ 					    nothing moves under the tap. */}
+ 					<Composer.Header className={styles.notices} onMouseDown={keepFocusOnControls}>
+ 						{header}
++						{[...(parts?.values() ?? [])].map(({ value }) =>
++							value.slot === "context" ? (
++								<value.component
++									key={value.part}
++									onParts={(next) => {
++										context.current.set(value.part, next);
++									}}
++									where={where}
++								/>
++							) : null,
++						)}
+ 						{noticeText === undefined ? null : <EventNotice onClose={closeNotice} text={noticeText} />}
+ 						<DraftNotices onClose={onClose} store={store} />
+ 						<UploadNotices focus={focusText} retry={retry} uploads={uploads} />
+@@ -437,6 +452,7 @@ function PersonComposer(props: ComposerProps & { readonly person: PersonId }) {
+ 			footer,
+ 			footed,
+ 			footers,
++			parts,
+ 			below,
+ 			header,
+ 			noticeText,
+diff --git a/apps/roam/plugins/transcript/contract.web.ts b/apps/roam/plugins/transcript/contract.web.ts
+index 26ba64d068..99447699e0 100644
+--- a/apps/roam/plugins/transcript/contract.web.ts
++++ b/apps/roam/plugins/transcript/contract.web.ts
+@@ -1114,7 +1114,17 @@ export type TextItem = {
+  * merge into one list (its groups in plugin order); one whose character an earlier entry took with another `position`
+  * or `spaces` is reported and left out.
+  */
++/**
++ * What a `context` part gets: where the composer writes, and `onParts`, which takes what the part adds to every send
++ * (mentions, after the message's words) until it reports again; keep it empty while there is nothing to add.
++ */
++export type ComposerContextProps = {
++	readonly where: MentionWhere;
++	readonly onParts: (parts: readonly SendPart[]) => void;
++};
++
+ export type ComposerPart =
++	| { readonly slot: "context"; readonly part: string; readonly component: ComponentType<ComposerContextProps> }
+ 	| { readonly slot: "controls"; readonly part: string; readonly component: ComponentType<ComposerButtonProps> }
+ 	| { readonly slot: "footer"; readonly part: string; readonly component: ComponentType<ComposerButtonProps> }
+ 	| { readonly slot: "below"; readonly part: string; readonly component: ComponentType<ComposerButtonProps> }
+diff --git a/apps/roam/scripts/test.ts b/apps/roam/scripts/test.ts
+index 61099007f9..de02e45be7 100644
+--- a/apps/roam/scripts/test.ts
++++ b/apps/roam/scripts/test.ts
+@@ -650,7 +650,7 @@ function writeTimings(path: string): void {
+ 
+ /** A job's log file. */
+ function logOf(job: Job): string {
+-	return join(logs, `${job.name.replaceAll("/", "__")}.log`);
++	return join(logs, `${job.name.replaceAll(/[\\/]/g, "__")}.log`);
+ }
+ 
+ /**
+diff --git a/apps/roam/test/plugins/ws-spike/contract.ts b/apps/roam/test/plugins/ws-spike/contract.ts
+new file mode 100644
+index 0000000000..3c73a3e396
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/contract.ts
+@@ -0,0 +1,26 @@
++// Throwaway phase 0 spike: a session's surface state (reported by the page, read by the agent) and its browser.
++import { type Caller, int, method, obj, Server, SessionId, str } from "@earendil-works/pi-roam/v1";
++import { defineMentionType } from "@earendil-works/pi-roam/v1/mentions";
++import { spike } from "./plugin.ts";
++export const Ref = defineMentionType(spike.id("ref"), obj({ uri: str() }));
++export type _C = Caller;
++export const SpikeApp = spike.app("app");
++export const Surface = spike.remote("surface", {
++	version: 1,
++	params: { session: SessionId },
++	hostAddress: () => Server(),
++	admission: obj({}),
++	state: { map: str() },
++	methods: {
++		report: method(obj({ map: str({ max: 4000 }) })),
++		attach: method(obj({}), obj({ url: str() })),
++		stats: method(obj({}), obj({ calls: int() })),
++	},
++});
++export const SOCKET = spike.route("browser");
++/** The one state behind every caller's object: a `remote` is served once per principal, so it can't keep shared state. */
++export const Shared = spike.local("shared", {
++	version: 1,
++	params: { session: SessionId },
++	members: { map: str(), put: method(obj({ map: str() })) },
++});
+diff --git a/apps/roam/test/plugins/ws-spike/plugin.json b/apps/roam/test/plugins/ws-spike/plugin.json
+new file mode 100644
+index 0000000000..ec63c08672
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/plugin.json
+@@ -0,0 +1,7 @@
++{
++	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
++	"name": "roam-test-ws-spike",
++	"version": "0.0.0",
++	"title": "Workspace spike",
++	"description": "Throwaway phase 0 spike."
++}
+diff --git a/apps/roam/test/plugins/ws-spike/plugin.ts b/apps/roam/test/plugins/ws-spike/plugin.ts
+new file mode 100644
+index 0000000000..6782ebf981
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/plugin.ts
+@@ -0,0 +1,3 @@
++// Throwaway phase 0 spike: the maker of its names.
++import { plugin } from "@earendil-works/pi-roam/v1";
++export const spike = plugin("roam-test-ws-spike");
+diff --git a/apps/roam/test/plugins/ws-spike/server.ts b/apps/roam/test/plugins/ws-spike/server.ts
+new file mode 100644
+index 0000000000..07601907f5
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/server.ts
+@@ -0,0 +1,80 @@
++// Throwaway phase 0 spike: surface state, and a real Chrome over a CDP pipe streamed on a signed-in socket.
++import { type ChildProcess, spawn } from "node:child_process";
++import { mkdtempSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import type { Readable, Writable } from "node:stream";
++import { allow, constant, contribute, defineFacet, deny, forbidden } from "@earendil-works/pi-roam/v1";
++import { Http, type WebSocketHandle } from "@earendil-works/pi-roam/v1/server";
++import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
++import { Shared, SOCKET, Surface } from "./contract.ts";
++import { spike } from "./plugin.ts";
++
++export default defineFacet((host) => {
++	host.serve(Shared, (_params, self) => {
++		const map = self.writable("{}");
++		return { map: self.derive([map], ([value]) => value), put: async ({ map: next }) => { map.set(next); return null; } };
++	});
++	host.serve(
++		Surface,
++		({ session }, _principal, _admitted, self) => {
++			const signIns = self.get(SignIns, {});
++			const shared = self.get(Shared, { session });
++			let calls = 0;
++			return {
++				map: self.derive([shared.map], ([value]) => value),
++				report: async ({ map: next }: { map: string }, ctx) => {
++					calls++;
++					await shared.put({ map: next }, ctx);
++					return null;
++				},
++				stats: async () => ({ calls }),
++				attach: async (_args: object, ctx) => {
++					const who = ctx.principal;
++					if (who?.kind !== "person" || who.signIn === undefined) throw forbidden("no sign-in");
++					return signIns.urlToken({ signIn: who.signIn, path: `${SOCKET}/${encodeURIComponent(session)}` }, ctx);
++				},
++			};
++		},
++		{ admit: (_params, principal) => constant(principal.kind === "server" ? deny("no") : allow({})) },
++	);
++	contribute(host, spike.id("socket"), (self) => {
++		self.contribute(Http, { sockets: { [`${SOCKET}/:session`]: (socket) => void drive(socket) } });
++	});
++});
++
++async function drive(socket: WebSocketHandle): Promise<void> {
++	const profile = mkdtempSync(join(tmpdir(), "ws-spike-"));
++	const child: ChildProcess = spawn(process.env.WS_CHROME!, ["--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profile}`, "--no-first-run", "--window-size=800,600", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
++	const out = child.stdio[3] as Writable;
++	const inp = child.stdio[4] as Readable;
++	let id = 0;
++	const pending = new Map<number, (value: any) => void>();
++	let buffer = "";
++	const send = (method: string, params: object = {}, sessionId?: string) => new Promise<any>((resolve) => { pending.set(++id, resolve); out.write(`${JSON.stringify({ id, method, params, sessionId })}\0`); });
++	inp.on("data", (chunk) => {
++		buffer += chunk;
++		for (let at = buffer.indexOf("\0"); at >= 0; at = buffer.indexOf("\0")) {
++			const m = JSON.parse(buffer.slice(0, at));
++			buffer = buffer.slice(at + 1);
++			if (m.id !== undefined) { pending.get(m.id)?.(m.result); pending.delete(m.id); }
++			else if (m.method === "Page.screencastFrame") {
++				if (socket.readyState === socket.OPEN) socket.send(Buffer.from(m.params.data, "base64"));
++				void send("Page.screencastFrameAck", { sessionId: m.params.sessionId }, m.sessionId);
++			} else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") socket.send(JSON.stringify({ error: m.params.args.map((a: any) => a.value).join(" ") }));
++		}
++	});
++	socket.once("close", () => child.kill());
++	const { targetId } = await send("Target.createTarget", { url: "about:blank" });
++	const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
++	await send("Page.enable", {}, sessionId);
++	await send("Runtime.enable", {}, sessionId);
++	await send("Emulation.setDeviceMetricsOverride", { width: 800, height: 600, deviceScaleFactor: 1, mobile: false }, sessionId);
++	await send("Page.startScreencast", { format: "jpeg", quality: 70 }, sessionId);
++	const html = "<style>@keyframes m{to{margin-left:400px}}i{display:block;width:80px;height:80px;background:tomato;animation:m 1s infinite alternate}</style><button style='position:fixed;left:100px;top:200px;width:200px;height:80px' onclick=\"console.error('clicked for real')\">Sign in</button><i></i>";
++	await send("Page.navigate", { url: `data:text/html,${encodeURIComponent(html)}` }, sessionId);
++	socket.on("message", (data) => {
++		const { x, y } = JSON.parse(String(data));
++		for (const type of ["mousePressed", "mouseReleased"]) void send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }, sessionId);
++	});
++}
+diff --git a/apps/roam/test/plugins/ws-spike/web.tsx b/apps/roam/test/plugins/ws-spike/web.tsx
+new file mode 100644
+index 0000000000..65b05edf89
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/web.tsx
+@@ -0,0 +1,91 @@
++// Throwaway phase 0 spike: one app, the session's chat, two terminals at once and a live Chrome, in one pane grid.
++import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
++import { AgentConversation, AgentKind } from "@earendil-works/pi-roam/v1/sessions";
++import { type AppProps, appView, DescriptionIcon, useAction, useHeld, useRegistry } from "@earendil-works/pi-roam/v1/web";
++import { applyPaneEdit, type PaneId, PaneLayout, type PaneNode, paneTree, splitPane } from "@earendil-works/pi-roam/v1/web/layout";
++import { MainConversationOf, type MainConversationTold, NOT_TOLD } from "@earendil-works/pi-roam/v1/web/sessions";
++import { SessionTerminal } from "@earendil-works/pi-roam/v1/web/terminals";
++import { SessionComposer, SessionParts, SessionSideProvider, Transcript, TranscriptDock } from "@earendil-works/pi-roam/v1/web/transcript";
++import { useEffect, useRef, useState } from "react";
++import { mentionPart } from "@earendil-works/pi-roam/v1/mentions";
++import { mentionType } from "@earendil-works/pi-roam/v1/web/mentions";
++import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
++import { Ref, SpikeApp, Surface } from "./contract.ts";
++import { spike } from "./plugin.ts";
++
++const messages = spike.messages({ en: { title: "Workspace spike" } });
++export default defineFacet((_host, self) => {
++	self.contribute(Translations, messages.translations);
++	mentionType(self, Ref, { title: messages.message("title"), icon: DescriptionIcon, open: ({ uri }) => ({ kind: "side", show: () => { document.title = uri; } }) });
++	composerPart(self, { slot: "context", part: spike.id("bar"), component: Bar });
++	appView(self, { id: SpikeApp, title: messages.message("title"), icon: DescriptionIcon, component: App });
++});
++function Bar({ onParts }: { readonly onParts: (parts: never) => void }) {
++	useEffect(() => onParts([mentionPart(Ref, { uri: "workspace://browser/tab/1/console/errors" }, "Browser console")] as never), [onParts]);
++	return <div data-spike-bar="">Context: Browser console</div>;
++}
++const SIDE = { area: "spike", open: () => {} };
++const P = (id: string) => id as PaneId;
++function App({ focus }: AppProps) {
++	return focus?.kind === "workspace" ? <Workspace session={focus.workspace as unknown as SessionId} /> : <p>none</p>;
++}
++function Workspace({ session }: { readonly session: SessionId }) {
++	const [{ main }, tell] = useState<MainConversationTold>(NOT_TOLD);
++	const terminals = new URLSearchParams(location.search).get("terminals")?.split(",") ?? [];
++	const [tree, setTree] = useState<PaneNode>(() => {
++		let t = paneTree([P("chat"), P("browser"), P("t0"), P("t1"), P("old0")]);
++		const group = (t as { paneGroup: never }).paneGroup;
++		t = splitPane(t, P("browser"), group, "right");
++		t = splitPane(t, P("t0"), group, "bottom");
++		t = splitPane(t, P("t1"), group, "right");
++		return t;
++	});
++	const surface = useHeld(Surface, { session }, ["map"] as const);
++	const report = surface.kind === "ready" ? surface.held.plain : undefined;
++	const parts = useRegistry(SessionParts);
++	const old = parts?.find((p) => p.slot === "side" && p.part === "pi.terminals.pane");
++	return (
++		<div data-spike="" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
++			<MainConversationOf onTold={tell} session={session} />
++			<output data-spike-map="">{surface.kind === "ready" ? surface.held.data.map : JSON.stringify(surface)}</output>
++			<PaneLayout
++				focused={P("chat")} onClose={() => {}} onFocus={() => {}}
++				onChange={(edit) => setTree((t) => applyPaneEdit(t, edit))} tree={tree}
++				panes={[
++					{ pane: P("chat"), title: "Chat", closable: false, content: <SessionSideProvider value={SIDE}><Transcript conversation={main} session={session} /><TranscriptDock>{main && <SessionComposer conversation={main} session={session} />}</TranscriptDock></SessionSideProvider> },
++					{ pane: P("browser"), title: "Browser", closable: false, content: report ? <Browser surface={report} /> : null },
++					...terminals.map((t, i) => ({ pane: P("t" + i), title: "Terminal " + i, closable: false, content: <SessionTerminal session={session} terminal={t as never} /> })),
++					{ pane: P("old0"), title: "Existing pane", closable: false, content: old?.slot === "side" && main ? <old.component conversation={main} onPiece={() => {}} piece={[terminals[0]!]} session={session} /> : null },
++				]}
++			/>
++		</div>
++	);
++}
++function Browser({ surface }: { readonly surface: any }) {
++	const action = useAction(surface);
++	const run = useRef(action.overlap);
++	const canvas = useRef<HTMLCanvasElement>(null);
++	const [error, setError] = useState("");
++	useEffect(() => {
++		let socket: WebSocket | undefined;
++		let gone = false;
++		void run.current((ctx) => surface.attach({}, ctx)).then((result: any) => {
++			if (result.kind !== "done") { console.error("attach", JSON.stringify(result)); return; }
++			const { url } = result.value;
++			if (gone) return;
++			socket = new WebSocket(new URL(url, location.href.replace(/^http/, "ws")));
++			socket.binaryType = "blob";
++			let frames = 0;
++			socket.onmessage = async ({ data }) => {
++				if (typeof data === "string") { const { error } = JSON.parse(data); setError(error); void run.current((ctx) => surface.report({ map: JSON.stringify({ active: "browser", console_errors: 1, last: error }) }, ctx)); return; }
++				const image = await createImageBitmap(data);
++				canvas.current?.getContext("2d")?.drawImage(image, 0, 0);
++				canvas.current?.setAttribute("data-frames", String(++frames));
++			};
++			canvas.current!.onclick = (e) => { const b = canvas.current!.getBoundingClientRect(); socket!.send(JSON.stringify({ x: ((e.clientX - b.left) * 800) / b.width, y: ((e.clientY - b.top) * 600) / b.height })); };
++		});
++		return () => { gone = true; socket?.close(); };
++	}, [surface]);
++	return <><canvas data-spike-browser="" height={600} ref={canvas} style={{ width: "100%" }} width={800} /><p data-spike-error="">{error}</p></>;
++}
++void AgentConversation; void AgentKind;
+diff --git a/apps/roam/test/plugins/ws-spike/worker.ts b/apps/roam/test/plugins/ws-spike/worker.ts
+new file mode 100644
+index 0000000000..4008460b7a
+--- /dev/null
++++ b/apps/roam/test/plugins/ws-spike/worker.ts
+@@ -0,0 +1,29 @@
++// Throwaway phase 0 spike: the awareness section and the gate, both read from the live surface state.
++import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
++import { appendFileSync } from "node:fs";
++import { chord, defineExtension, GenerationTask, hook, section, ToolTask, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
++import { HarnessPlugins } from "@earendil-works/pi-roam/v1/worker/harness";
++import { mentionExpander } from "@earendil-works/pi-roam/v1/worker/mentions";
++import { Ref, Surface } from "./contract.ts";
++import { spike } from "./plugin.ts";
++
++export default defineFacet((host, facet) => {
++	mentionExpander(facet, Ref, {
++		ids: ({ uri }) => [["uri", uri]],
++		available: () => ({ kind: "readable" }),
++		expand: async ({ uri }) => ({ kind: "expanded", attributes: [], content: [{ type: "text", text: `RESOLVED ${uri}` }] }),
++	});
++	contribute(host, spike.id("agent"), (self) => {
++		const session = self.registry(WorkerRuntime).value.session;
++		self.contribute(HarnessPlugins, [
++			defineExtension({
++				name: spike.id("context"),
++				sections: [section("workspace", (_input, context) => chord(async (ctx) => {
++					const surface = await ctx.get(Surface, { session });
++					return surface.map.value;
++				}, context))],
++				hooks: [hook(GenerationTask, { beforeRequest: ({ messages }) => { appendFileSync("C:/Users/eysen/AppData/Local/Temp/ws/requests.jsonl", `${JSON.stringify(messages)}\n`); return undefined; } }), hook(ToolTask, { beforeTool: (call) => (call.name === "write" ? { block: "workspace policy: write needs approval" } : undefined) })],
++			}),
++		]);
++	});
++});
+diff --git a/apps/roam/test/ws-spike.test.ts b/apps/roam/test/ws-spike.test.ts
+new file mode 100644
+index 0000000000..a2e73e2b42
+--- /dev/null
++++ b/apps/roam/test/ws-spike.test.ts
+@@ -0,0 +1,95 @@
++// Throwaway phase 0 spike: the workspace app in a real page on a real server (see test/plugins/ws-spike).
++// roam-test: heavy
++import assert from "node:assert/strict";
++import { existsSync, readFileSync } from "node:fs";
++import { mkdtemp, realpath, rm } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { it } from "node:test";
++import { fileURLToPath } from "node:url";
++import { BACKGROUND_CONTEXT as context, type FolderPath, type SessionId, sessionOf, until, uuidv7, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
++import { Project } from "@earendil-works/pi-roam/v1/coding";
++import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
++import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
++import { AgentConversation, AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
++import { callAnswer, DESKTOP, ids, owner as machineOwner, openPage, TEST_MODEL_PROVIDER, testModelProvider, within } from "@earendil-works/pi-roam/v1/testing";
++import { Terminals } from "../plugins/terminals/own.ts";
++
++const OUT = "C:/Users/eysen/AppData/Local/Temp/ws/";
++it("shows chat, two terminals and a real Chrome of one session, and the agent sees and is gated", async () => {
++	const dir = await realpath(await mkdtemp(join(tmpdir(), "ws-spike-")));
++	const made = { pi: "" as WorkspaceId, project: "" as WorkspaceId, session: "" as SessionId, device: "" as MachineId };
++	const page = await openPage({
++		plugins: [TEST_MODEL_PROVIDER, fileURLToPath(new URL("plugins/ws-spike/", import.meta.url))],
++		ownServer: "spike", viewport: { ...DESKTOP, width: 1600, height: 1000 },
++		as: async (server, ctx) => {
++			const owner = await machineOwner(server, ctx);
++			await server.host.root(async (rctx) => {
++				const one = await rctx.get(OneThing, { kind: ThisDevice.name });
++				made.device = (await until(one.thing, (thing) => thing !== "", within("device", rctx))) as unknown as MachineId;
++				const things = await rctx.get(Things, {});
++				const by = { kind: "person", person: owner.person } as const;
++				made.pi = await things.pi({}, rctx);
++				made.project = (await makeWorkspace(things, Project, { workspace: made.pi, name: "Home", input: { folder: dir as FolderPath }, by }, rctx)).workspace;
++				const provider = await testModelProvider(server, { workspace: made.project, by: owner, script: [callAnswer("write", { path: "blocked.txt", content: "x" }), "Done."] }, rctx);
++				made.session = sessionOf((await makeWorkspace(things, SessionWorkspace, { workspace: made.project, name: "Spike", input: { model: { provider, model: ids.model("faux-1"), thinking: "off" } }, by }, rctx)).workspace);
++			}, ctx);
++			return owner;
++		},
++	}, context);
++	const b = page.browser;
++	const asOwner = <T>(fn: (ctx: any) => Promise<T>) => page.server.host.root(fn, context, { principal: page.as });
++	try {
++		const open = () => asOwner(async (ctx) => (await ctx.get(Terminals, { session: made.session })).open({ at: { machine: made.device, folder: dir as FolderPath }, size: { cols: 80, rows: 24 } }, ctx));
++		const [one, two] = [(await open()).terminal, (await open()).terminal];
++		const path = `/w/${made.pi}/${made.project}/${made.session}?app=roam-test-ws-spike.app&terminals=${one},${two}`;
++		await page.open(path);
++		try { await b.wait(`document.querySelectorAll('[data-terminal-state="connected"]').length >= 2`); } catch (e) { await b.screenshot(OUT + "fail.png"); console.log("ERRORS", b.errors, page.server.errors, await b.evaluate("document.body.innerText.slice(0,1500)")); throw e; }
++		const type = async (terminal: string, text: string) => {
++			await b.click(`[data-terminal="${terminal}"] [data-terminal-screen]`);
++			await b.wait(`document.activeElement?.closest('[data-terminal]')?.dataset.terminal === "${terminal}"`);
++			await b.call("Input.insertText", { text }); await b.enter();
++		};
++		await type(one, "echo ONE-$((6*7))"); await type(two, "echo TWO-$((6*8))");
++		const screen = (t: string) => `[...document.querySelectorAll('[data-terminal="${t}"] [data-terminal-screen]')].map((e) => e.textContent).join("|")`;
++		await b.wait(`${screen(one)}.includes("ONE-42") && ${screen(two)}.includes("TWO-48")`);
++		assert.equal(await b.evaluate(`${screen(one)}.includes("TWO-48")`), false);
++		console.log("TERMINALS ok: two live, separate");
++		// The real Chrome: frames, a click through the canvas, its console error in the surface state.
++		await new Promise((r) => setTimeout(r, 3000));
++		console.log("STATE", await b.evaluate(`document.querySelector("[data-spike-map]").textContent + " canvas " + document.querySelector("[data-spike-browser]")?.dataset.frames`), JSON.stringify(page.server.errors), JSON.stringify(b.errors));
++		await b.wait(`Number(document.querySelector("[data-spike-browser]")?.dataset.frames) > 5`);
++		const f0 = await b.evaluate<number>(`Number(document.querySelector("[data-spike-browser]").dataset.frames)`); const t0 = Date.now();
++		await b.wait(`Number(document.querySelector("[data-spike-browser]").dataset.frames) >= ${f0 + 60}`);
++		console.log("BROWSER fps", Math.round(60000 / (Date.now() - t0)));
++		const box = await b.box("[data-spike-browser]");
++		await b.call("Input.dispatchMouseEvent", { type: "mousePressed", x: box.x + (200 * box.width) / 800, y: box.y + (240 * box.height) / 600, button: "left", clickCount: 1 });
++		await b.call("Input.dispatchMouseEvent", { type: "mouseReleased", x: box.x + (200 * box.width) / 800, y: box.y + (240 * box.height) / 600, button: "left", clickCount: 1 });
++		await b.wait(`document.querySelector("[data-spike-map]").textContent.includes("clicked for real")`);
++		console.log("BROWSER click -> console error -> surface state ok");
++		// The agent: one turn, the awareness section in the request, the write refused.
++		await asOwner(async (ctx) => {
++			const agent = await ctx.get(SessionWorkspace.contract, { workspace: made.session }).catch(() => undefined); void agent; void AgentKind;
++		});
++		await b.wait(`document.querySelector("[data-composer-field] [contenteditable]") !== null`);
++		await b.click("[data-composer-field] [contenteditable]");
++		await b.call("Input.insertText", { text: "What is wrong here?" }); await b.click("[data-composer-send]");
++		await b.wait(`document.querySelector("[data-transcript]").textContent.includes("Done.")`);
++		assert.equal(existsSync(join(dir, "blocked.txt")), false, "the write never ran");
++		const sent = readFileSync(OUT + "requests.jsonl", "utf8");
++		assert.match(sent, /<workspace>\\n\{\\?.*clicked for real/, "the model's request carries the live surface state");
++		assert.match(sent, /uri=\\?"workspace:\/\/browser\/tab\/1\/console\/errors/);
++		assert.match(sent, /RESOLVED workspace:/, "the context bar's reference was expanded for the model");
++		console.log("CHIP", await b.evaluate(`(() => { const w = document.createTreeWalker(document.querySelector("[data-transcript]"), NodeFilter.SHOW_TEXT); const f = []; while (w.nextNode()) if (w.currentNode.data.includes("Browser console")) f.push(w.currentNode.parentElement); f.at(-1)?.click(); return f.map((e) => e.outerHTML.slice(0, 200)).join("|") + (f.length === 0 ? document.querySelector("[data-transcript]").innerHTML.slice(0, 3000) : ""); })()`));
++		await b.wait(`document.title === "workspace://browser/tab/1/console/errors"`);
++		console.log("CONTEXT BAR ok, sent reference clickable");
++		console.log("AGENT got the live state; write blocked");
++		await b.screenshot(OUT + "integrated.png");
++		// Same session in chat mode, nothing lost.
++		await page.open(`/w/${made.pi}/${made.project}/${made.session}?app=pi.coding.app`);
++		await b.wait(`document.querySelector("[data-coding-session]") !== null && document.querySelector("[data-transcript]")?.textContent.includes("Done.")`);
++		await b.screenshot(OUT + "chat.png");
++		console.log("MODE SWITCH ok", JSON.stringify(b.errors), JSON.stringify(page.server.errors));
++	} finally { await page.close(context); await rm(dir, { recursive: true, force: true }).catch(() => {}); }
++	void AgentConversation; void uuidv7; void withTicks;
++});

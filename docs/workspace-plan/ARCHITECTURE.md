@@ -1,0 +1,123 @@
+# Workspace Mode: architecture
+
+Verified against this checkout (Pi Roam 1.11.0, base commit `a8cc617345`). Every statement is marked by how it is known:
+**[run]** seen running in a phase 0 spike, **[code]** read in source or docs of this checkout, **[plan]** a design decision
+not built yet. Paths are relative to `apps/roam/` unless they start with `packages/` or `docs/`.
+
+## 1. What Pi Roam is
+
+| Fact | Evidence |
+| --- | --- |
+| A web app: a Node server per Pi, one worker process per session, a React page. Not Electron. | [code] `docs/README.md` |
+| Native shells only show that page: WebView2 (`apps/roam-windows`), a Swift web view (`apps/roam-mac`). | [code] their READMEs |
+| A plugin has up to three facets: `server.ts` (once per Pi), `worker.ts` (per session, as its agent), `web.tsx` (per tab, as the person). | [code] `docs/plugins.md` §1 |
+| Node >= 26.15.1 is required. The machine's default Node is 24.14.1; the installed Pi ships 26.15.1. | [run] |
+| Pi Roam on Windows is "in progress": no SSH hosts, no clean kill, the key vault's key is unencrypted beside the data. | [run] the server's own start notice |
+| Folders in `plugins/` must be named `pi.<folder>`. | [code] `test/built-in-manifests.test.ts` |
+| An external plugin folder loads with `pi-roam plugin install <folder> --yes`. | [run] |
+
+## 2. APIs the workspace builds on
+
+| Need | API | Known |
+| --- | --- | --- |
+| A mode of its own over the same session | `appView` (`/v1/web`), switched by `?app=<id>` | [run] |
+| Pane grid: splits, tabs, drag, zoom, serializable tree | `PaneLayout`, `paneTree`, `splitPane`, `zoomPane`, `applyPaneEdit`, `parsePaneTree` (`/v1/web/layout`) | [run], zoom [code] |
+| Chat inside our own app | `Transcript`, `TranscriptDock`, `SessionComposer` (`/v1/web/transcript`), `MainConversationOf` (`/v1/web/sessions`) | [run] |
+| Side views of other plugins (Changes, Files) in our grid | registry `SessionParts`: each entry renders from `{ session, conversation, piece, onPiece }` | [code]; the entry was mounted in the spike behind a hidden tab, not asserted |
+| Shared state for person and agent | a `local` object with `members`, exposed through a `remote` | [run] |
+| Text in every model request, sent again only when it changed | `section(key, render)` in a `HarnessPlugins` extension | [run] |
+| Refuse or park a tool call, nested script calls included | `hook(ToolTask, { beforeTool })`; approval with `raiseAsAgents` and `RequestSettled` | block [run]; approval [run]: `docs/recipes/rc-approvals/test/e2e.test.ts` 7 of 7 on Windows, also across a server restart |
+| `@` types, drag and drop, clickable chips | `defineMentionType`, `mentionType` (`source`, `open`), `mentionExpander` | expansion for the model and a click on the sent chip [run]; the `@` source and drag [code] |
+| Commands and Ctrl+K entries | `command`, `useCommand`; destinations as mention types with `purpose: "open"` | [code] |
+| Binary live stream to the page | `Http` `sockets` with a single-use `SignIns.urlToken` | [run] |
+| Files on a machine, checked for the person | `placeAccess`, `reachablePath`, `reachMachine`; the machine's `env` has read, write and `watch` | [code] |
+| Message search across sessions | `SessionSearch` (`/v1/search`) | [code] |
+
+### Traps found
+
+1. **A `remote` object exists once per caller.** State kept inside it is not shared between the person and the agent. The
+   first integrated spike passed its assertions while the model still received `{}`. Shared state must be in a `local`. [run]
+2. **File watching on Windows polls every 2 s**, at most 10,000 directories per watcher (`packages/durable/src/env/node-watch.ts`).
+   So agent edits are reported by an `afterTool` hook at once; polling covers only everything else, on visible folders. [code]
+3. **CodeMirror must live in a shadow root**: the page's CSP refuses its `<style>` (`docs/page.md`). [code]
+4. **Terminals have no command boundaries** (no OSC 133 or shell integration in the plugin or the daemon). [code]
+5. `Files` reads text up to 1 MiB and has no text write, so saving needs our own compare-and-set write. [code]
+
+## 3. Browser
+
+The server starts an installed Chrome or Edge, headless, with a profile folder of its own, and speaks CDP over
+`--remote-debugging-pipe`. No TCP debugging port is opened, and no npm package is needed. Frames
+(`Page.startScreencast`) go over a signed-in socket to a canvas; pointer and keyboard input go back.
+
+| Capability | Result |
+| --- | --- |
+| Start | 407 ms, Chrome 159 [run] |
+| Screenshot, accessibility tree, console, network, history, several tabs, external site | [run] `spikes/cdp-spike.mjs` |
+| Element picking without triggering the page's click | [run]: title unchanged after the pick |
+| Isolation | the fresh profile had 0 cookies [run] |
+| Live in a real Pi page | 90 to 98 frames/s over loopback at 800x600; a click in the canvas reached the page [run] |
+
+Not measured: remote use over a slow link, IME input, downloads, file choosers, dialogs, audio, HiDPI. Audio is not carried by
+a screencast. WebView2 embedding was rejected (D-003).
+
+## 4. Pi Roam core changes
+
+None is applied. C0, C1 and C2 were tried in the spike and reverted; they are in `spikes/integrated-spike.patch`. They pass
+Pi Roam's type check, and `composer.test.ts` gives the same results with and without C2 (22 passed, 3 failed, both on Windows).
+
+| Id | Files | Why the plugin API is not enough | Size | State |
+| --- | --- | --- | --- | --- |
+| C0 | `scripts/test.ts` (`logOf`) | On Windows the test runner fails before any test: it replaces only `/` in log names, and the names contain `\\`. | 1 line | tried, works |
+| C1 | `plugins/terminals/contract.web.ts`, `web.tsx`, new `session-terminal.tsx` | Only the whole pane is public; `TerminalView` and `Terminals` are private. Adds a component token `SessionTerminal { session, terminal }`. | about 45 lines, additive | tried, works |
+| C2 | `plugins/transcript/contract.web.ts`, `composer.tsx` | No composer slot can add parts to a send, and a replaced `Composer` cannot wrap the built-in one. Adds a `context` slot. | about 28 lines, additive | tried, works |
+| C3 | `plugins/terminals/` (`contract.ts`, the list and read methods) | A multiplexer needs the terminal list, open and close; references and search need the output as text for people. Exposes the existing contract and adds a read. | about 80 lines, additive | designed from code, **not tried** |
+| C4 | `plugins/terminals/` or our plugin | Command numbers need prompt marks from the shell. PowerShell and bash can be given a prompt function; other shells fall back to the whole output. | open | to be settled in phase 04 |
+
+**Upstream merge risk.** All changes are additive and in few files. Each one is its own commit, so it can be rebased or
+proposed upstream alone. Upstream rules (`docs/process.md`) want Mario's yes for `/v1*` changes, so a proposal needs that first.
+Chord and Durable are not touched.
+
+## 5. Target structure [plan]
+
+```text
+apps/roam-workspace/            the plugin eysen.workspace, one plugin, installed as a folder source
+  plugin.json  plugin.ts  contract.ts  own.ts  messages.ts
+  server.ts  worker.ts  web.tsx     facets: they only register what the folders below give
+  core/       shell, modes, presets, surface registry, commands, persistence
+  context/    uris, awareness, context bar, snapshots, policy, events, search
+  surfaces/   editor/  explorer/  terminals/  browser/  knowledge/  chat/
+  tools/      the agent's tools
+  test/
+```
+
+It must be a workspace of the root `package.json` (`apps/*` already matches), with exact dependency versions.
+Pi Roam's test runner only knows `apps/roam`, so its own tests run through `/v1/testing/register`.
+
+## 6. Contracts [plan]
+
+**References.** `workspace://<surface>/<path>[#fragment]` parses to a tagged union, and formats back to the same text. A
+reference has `resolve` (read, budgeted), `open` (focus it on the page) and `snapshot`. Snapshots are immutable records with
+time, source and content hash, addressed as `workspace://snapshot/<id>`.
+
+**Awareness.** One JSON map per session, at most 2 KB, metadata only: names, counts, states, line ranges. Never file text, page
+text, console text or terminal output. Text from a page's title or URL is cut, escaped and labelled untrusted.
+
+**Policy.** One function `decide(action, target) -> allow | ask | deny` used by every tool, by the gate over Pi's own tools
+(`read`, `write`, `edit`, `bash`, terminals, MCP) and by reference expansion.
+
+| Class | Default |
+| --- | --- |
+| Read in the project | allow |
+| Read of `.env*`, key files, credential stores, private vault folders | deny |
+| Write, run, browser action | ask; a rule may allow it |
+| Destructive actions, sign-in forms, password fields | always ask, no rule can allow |
+
+**Limit.** A shell command can read any file its user can read. No pattern check makes that safe. So `bash` and terminal input
+are Act, never Read (D-006).
+
+**Untrusted data.** Page text, clips and terminal output reach the model only inside an `<untrusted source="...">` block with
+its delimiters escaped. The tag lowers the risk; the guarantee is the policy gate, which does not depend on what the model believes.
+
+**Editor sync.** A buffer keeps `base` (text and hash last read from disk), `disk` and `mine`. A disk change with a clean buffer
+updates it. With unsaved edits a three-way merge runs; overlapping changes open the conflict view. Saving compares the hash
+first and refuses when the file changed.
