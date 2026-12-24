@@ -1,5 +1,5 @@
-// The terminals plugin's own names, which its facets share: not its public API (its contract files), so no other plugin
-// imports them.
+// The terminals plugin's own names, which its facets share: not its public API but for the few its contract files give
+// on, so no other plugin imports this file.
 
 import {
 	arr,
@@ -26,8 +26,8 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { type MachineAccess, MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { Location, LocationInput } from "@earendil-works/pi-roam/v1/harness";
-import { TerminalId } from "./contract.ts";
 import { terminalsPlugin } from "./plugin.ts";
+import { TerminalId } from "./terminal-id.ts";
 
 /**
  * What a person may do with a terminal they see: Use, both ways (keys, sizes, colours); Read, watch it. The server's
@@ -124,6 +124,9 @@ export const ResizeBy = union([obj({ kind: lit("drive"), drive: int({ min: 1 }) 
 /** Who sizes a terminal (see `ResizeBy`). */
 export type ResizeBy = Static<typeof ResizeBy>;
 
+/** An absolute offset in a terminal's output since its program started: where a read starts. */
+export const OutputOffset = int({ min: 0 });
+
 /** A page's colours as the server takes them: its text's and its canvas's, each 0xRRGGBB. */
 const PAGE_COLORS = {
 	foreground: int({ min: 0, max: 0xffffff }),
@@ -135,11 +138,11 @@ const PAGE_COLORS = {
  * oldest first; `screens` every held terminal's screen (an ended one's until its row goes), each changed row told on
  * its own. Opening, closing, renaming, sizing and colouring check the machine rule on the terminal's machine in the
  * session for the caller (`checkMachine`: Use for a person, Work for the agents); attaching needs only Read
- * (`machineAccess`), and a person with Read alone watches: their socket carries no keys. `open` takes its place
- * (`at`), never the server's choice.
+ * (`machineAccess`), as does reading a terminal's output, and a person with Read alone watches: their socket carries no
+ * keys. `open` takes its place (`at`), never the server's choice.
  */
 export const Terminals = terminalsPlugin.remote("terminals", {
-	version: 1,
+	version: 2,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
 	// A present caller's admission carries no data.
@@ -183,6 +186,20 @@ export const Terminals = terminalsPlugin.remote("terminals", {
 		 * page does), which answers the program's colour queries; its light or dark reaches programs that follow it.
 		 */
 		theme: method(obj({ terminal: TerminalId, ...PAGE_COLORS })),
+		/**
+		 * What `terminal`'s program printed from offset `from` on (all still kept when left out), its escape sequences
+		 * included (`plainText` leaves them out): up to `end`, where the next call goes on. `skipped` counts the bytes
+		 * after `from` no longer kept. The agents' read cursor stays.
+		 */
+		output: method(
+			obj({ terminal: TerminalId, from: opt(OutputOffset) }),
+			obj({ text: str(), end: OutputOffset, skipped: int({ min: 0 }) }),
+		),
+		/**
+		 * Types `text` into `terminal`, as the person's own keys would (a carriage return is Enter), once its shell
+		 * printed its first prompt.
+		 */
+		type: method(obj({ terminal: TerminalId, text: str({ min: 1, max: 64 * 1024 }) })),
 	},
 });
 
@@ -242,9 +259,6 @@ export const ToolRead = obj({
 
 /** What a read answers (see `ToolRead`). */
 export type ToolRead = Static<typeof ToolRead>;
-
-/** An absolute offset in a terminal's output since its program started: where a read starts. */
-export const OutputOffset = int({ min: 0 });
 
 /** A key making a write of the agents' idempotent: their tool call's task id, so a replayed call is done once. */
 export const CallKey = str({ min: 1, max: 200 });

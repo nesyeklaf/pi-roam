@@ -1,19 +1,19 @@
-// The terminals plugin's contract (`@earendil-works/pi-roam/v1/terminals`): a terminal's id and its message catalog.
-// Terminals are kept by the machine, so a program outlives the page, an apply, a restart and a dropped connection; the
-// objects people and agents reach them through are the plugin's own (`own.ts`).
+// The terminals plugin's contract (`@earendil-works/pi-roam/v1/terminals`): a terminal's id, a session's terminals and the
+// message catalog. Terminals are kept by the machine, so a program outlives the page, an apply, a restart and a dropped
+// connection; what the agents' tools and the attach socket reach them through is the plugin's own (`own.ts`).
 
-import { type Brand, int, obj, type Static, str } from "@earendil-works/pi-roam/v1";
+import { int, obj, type Static } from "@earendil-works/pi-roam/v1";
 import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { terminalsPlugin } from "./plugin.ts";
+import { TerminalId } from "./terminal-id.ts";
 
 // The plugin's message catalog, for translations (`translations`).
 export { messages } from "./messages.ts";
-
-/** A terminal's id, the plugin's own (one per opened terminal, never reused). */
-export type TerminalId = Brand<string, "pi.terminals.terminal">;
-
-/** A terminal's id, checked at the wire. */
-export const TerminalId = str<TerminalId>({ min: 1, max: 64, pattern: "^[A-Za-z0-9_-]+$" });
+// A session's terminals: the list, opening and closing, a terminal's output and typing into it.
+export { type TerminalRow, type TerminalScreen, Terminals } from "./own.ts";
+// Output as plain text, line by line as a terminal would show it.
+export { plainText } from "./plain-text.ts";
+export { TerminalId } from "./terminal-id.ts";
 
 /**
  * The terminal a call used, by its id and window number: what the open, send, read and capture tools keep as a script's

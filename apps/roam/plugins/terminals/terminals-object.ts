@@ -2,8 +2,8 @@
 // The screens are a list over a private ordered source per session (`ScreenRows`), attached only while a list reads
 // it; it tells each change as the splices of the rows that changed, and a replaced host (a reload) gives its screens
 // whole. Each call naming a terminal checks the caller's access to its machine, read anew: opening, closing, renaming,
-// sizing and colouring need Use (the agents Work), attaching only Read, so a person who may watch a terminal watches
-// it. Opening checks the machine it opens on. `attach` answers the socket's address signed in once for the calling
+// sizing, colouring and typing need Use (the agents Work), attaching and reading the output only Read, so a person who
+// may watch a terminal watches it. Opening checks the machine it opens on. `attach` answers the socket's address signed in once for the calling
 // sign-in. A call cut while it waited (its caller left the session) does nothing irreversible after Chord answered it.
 
 import {
@@ -34,6 +34,7 @@ import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
 import type { TerminalId } from "./contract.ts";
 import { liveHost, type RunningTerminals, RunningTerminalsRegistry, type TerminalHost } from "./host.ts";
 import { messages } from "./messages.ts";
+import { shellReady } from "./output-wait.ts";
 import { attachPath, type Closed, type TerminalScreen, TerminalScreenOrder, Terminals } from "./own.ts";
 import { terminalsPlugin } from "./plugin.ts";
 import type { RunningTerminal } from "./running.ts";
@@ -118,6 +119,16 @@ export function serveTerminals(host: FacetHost<PiRoamPrincipal>): void {
 				ctx.abortSignal?.throwIfAborted();
 				return found;
 			};
+			/** Session `session`'s terminal `terminal`, refused without any access of the caller to its machine: Read is enough. */
+			const seen = async (terminal: TerminalId, ctx: Ctx): Promise<RunningTerminal> => {
+				const found = find(terminal);
+				const { machine } = found.row.location;
+				const answer = await machineAnswer(things, session, machine, caller, ctx);
+				if (machineAccess(caller, answer) !== "none") return found;
+				// No access is no Use either, so the machine rule has words for it (not here, no Use).
+				const denial = machineDenial(machine, caller, answer)!;
+				throw forbidden(denial.text, { message: denial.message });
+			};
 			return {
 				terminals: self.list("terminals", [[store.terminals.ofSession, { session }]]).value,
 				screens: self.list("screens", self.get(ScreenRows, { session }).rows).value,
@@ -143,13 +154,7 @@ export function serveTerminals(host: FacetHost<PiRoamPrincipal>): void {
 				},
 				attach: async ({ terminal }, ctx) => {
 					// Read is enough: the socket then only shows the terminal (`Viewer`'s access).
-					const { machine } = find(terminal).row.location;
-					const answer = await machineAnswer(things, session, machine, caller, ctx);
-					if (machineAccess(caller, answer) === "none") {
-						// No access is no Use either, so the machine rule has words for it (not here, no Use).
-						const denial = machineDenial(machine, caller, answer)!;
-						throw forbidden(denial.text, { message: denial.message });
-					}
+					await seen(terminal, ctx);
 					// The calling sign-in, not the object's principal: one object serves every sign-in of the person.
 					const signedIn = ctx.principal;
 					if (signedIn?.kind !== "person" || signedIn.signIn === undefined) throw noSignIn();
@@ -184,10 +189,36 @@ export function serveTerminals(host: FacetHost<PiRoamPrincipal>): void {
 					(await usable(terminal, ctx)).theme({ foreground, background });
 					return null;
 				},
+				output: async ({ terminal, from = 0 }, ctx) => {
+					const { ring } = await seen(terminal, ctx);
+					const { bytes, skipped } = ring.since(from);
+					const whole = wholeCharacters(bytes);
+					return { text: new TextDecoder().decode(whole), end: ring.end - (bytes.length - whole.length), skipped };
+				},
+				type: async ({ terminal, text }, ctx) => {
+					const typing = await usable(terminal, ctx);
+					await shellReady(typing);
+					// Cut while the shell started: the call was answered already, nothing is typed.
+					ctx.abortSignal?.throwIfAborted();
+					typing.write(new TextEncoder().encode(text));
+					return null;
+				},
 			};
 		},
 		{ admit: admitPresent },
 	);
+}
+
+/** `bytes` without a last UTF-8 character still arriving: the next read has it whole. */
+function wholeCharacters(bytes: Uint8Array): Uint8Array {
+	for (let back = 1; back <= Math.min(3, bytes.length); back++) {
+		const byte = bytes[bytes.length - back] as number;
+		// A continuation byte: its first byte is further back.
+		if (byte >= 0x80 && byte < 0xc0) continue;
+		const length = byte >= 0xf0 ? 4 : byte >= 0xe0 ? 3 : byte >= 0xc0 ? 2 : 1;
+		return length > back ? bytes.subarray(0, bytes.length - back) : bytes;
+	}
+	return bytes;
 }
 
 /** A close done: one value. */

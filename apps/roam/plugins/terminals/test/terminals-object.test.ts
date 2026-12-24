@@ -71,7 +71,9 @@ describe("the machine rule", () => {
 			const fit = { kind: "fit" } as const;
 			await refused(terminals.resize({ terminal, cols: 100, rows: 30, by: fit }, ctx), "forbidden", "noUse");
 			await refused(terminals.theme({ terminal, foreground: 0, background: 0xffffff }, ctx), "forbidden", "noUse");
+			await refused(terminals.type({ terminal, text: "echo ANN\r" }, ctx), "forbidden", "noUse");
 			assert.ok((await terminals.attach({ terminal }, ctx)).url.includes(terminal));
+			assert.ok(!(await terminals.output({ terminal }, ctx)).text.includes("ANN"));
 		});
 	});
 
@@ -82,6 +84,8 @@ describe("the machine rule", () => {
 		await as(w, ann, async (terminals, ctx) => {
 			await until(terminals.terminals, (list) => list?.rows.length === 1, within("Ann sees the list", ctx));
 			await refused(terminals.attach({ terminal }, ctx), "forbidden", "notHere");
+			await refused(terminals.output({ terminal }, ctx), "forbidden", "notHere");
+			await refused(terminals.type({ terminal, text: "x" }, ctx), "forbidden", "notHere");
 			await refused(terminals.close({ terminal, force: true }, ctx), "forbidden", "notHere");
 		});
 	});
@@ -358,6 +362,27 @@ describe("renaming", () => {
 	});
 });
 
+describe("typing and reading the output", () => {
+	it("types into the shell once it is ready, and answers what came since an offset, characters whole", async () => {
+		const terminal = await open();
+		await as(w, w.owner, async (terminals, ctx) => {
+			// The arithmetic is the shell's: what it printed, not what it echoed.
+			await terminals.type({ terminal, text: "echo first-$((1+1))-\u20ac\r" }, ctx);
+			const printed = (text: string, from?: number) =>
+				eventually(
+					() => terminals.output(from === undefined ? { terminal } : { terminal, from }, ctx),
+					(read) => read.text.includes(text),
+				);
+			const first = await printed("first-2-\u20ac");
+			assert.equal(first.skipped, 0);
+			await terminals.type({ terminal, text: "echo second-$((2+2))\r" }, ctx);
+			const next = await printed("second-4", first.end);
+			assert.ok(!next.text.includes("first-2"), "only what came after the offset");
+			assert.ok(next.end > first.end);
+		});
+	});
+});
+
 describe("resizing", () => {
 	it("sizes the terminal for every attached page, a watcher's too", async () => {
 		const terminal = await open();
@@ -379,8 +404,8 @@ describe("resizing", () => {
 });
 
 describe("the declaration", () => {
-	it("changes only with its version: 1 has the resize and theme methods", () => {
+	it("changes only with its version: 2 has the output and type methods", () => {
 		const { name, version, fingerprint } = Terminals;
-		assert.deepEqual([name, version, fingerprint], ["pi.terminals.terminals", 1, "c80403a6f00180c1"]);
+		assert.deepEqual([name, version, fingerprint], ["pi.terminals.terminals", 2, "fb4f4b0adc7d07e3"]);
 	});
 });
