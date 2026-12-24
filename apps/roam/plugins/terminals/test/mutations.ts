@@ -1,6 +1,6 @@
 // The mutation check (testing.md rule 12; `test/mutate.ts`) for the terminals plugin's rules of who may do what: a
 // person with Read alone on a terminal's machine watches it (their keys dropped, their acknowledgements kept, never
-// driving the size), attaches with Read but opens, closes, renames, sizes and colours only with Use, a resize of an
+// driving the size), attaches and reads the output with Read but opens, closes, renames, sizes, colours and types only with Use, a resize of an
 // ended drive sizes nothing, an ended program's screen keeps its size, a close or open cut while it waited does
 // nothing, the mouse merely moving takes no size, and an attached socket ends when every access goes and is attached
 // again when the access changes or can't be followed, taking no key and no drive once it began to close; the pane's
@@ -70,15 +70,22 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a person with Read attaches, one with no access is refused",
 		file: `${T}/terminals-object.ts`,
-		find: 'if (machineAccess(caller, answer) === "none") {',
-		replace: 'if (machineAccess(caller, answer) !== "use") {',
+		find: 'if (machineAccess(caller, answer) !== "none") return found;',
+		replace: 'if (machineAccess(caller, answer) === "use") return found;',
 		tests: OBJECT,
 	},
 	{
-		rule: "an attach is refused to a person with no access to the machine",
+		rule: "an attach and the output are refused to a person with no access to the machine",
 		file: `${T}/terminals-object.ts`,
-		find: 'if (machineAccess(caller, answer) === "none") {',
-		replace: 'if (caller.kind === "server") {',
+		find: 'if (machineAccess(caller, answer) !== "none") return found;',
+		replace: 'if (caller.kind !== "server") return found;',
+		tests: OBJECT,
+	},
+	{
+		rule: "typing needs Use on the machine",
+		file: `${T}/terminals-object.ts`,
+		find: "const typing = await usable(terminal, ctx);",
+		replace: "const typing = await seen(terminal, ctx);",
 		tests: OBJECT,
 	},
 	{
