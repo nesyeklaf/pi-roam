@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Message } from "@earendil-works/pi-roam/v1/worker";
-import { withoutSecretMentions } from "../context/gate.ts";
+import { changeText, withoutSecretMentions } from "../context/gate.ts";
 import { actionOf, DEFAULT_POLICY, decide, destructive } from "../context/policy.ts";
 import { secretInCommand, secretPath } from "../context/secrets.ts";
 
@@ -127,5 +127,25 @@ describe("Pi's own file mention of a secret", () => {
 	it("leaves any other message as it is", () => {
 		const sent = user(open("/app/main.ts"), text("KEY=1"), text("</mention>"));
 		assert.equal(withoutSecretMentions(sent), sent);
+	});
+});
+
+describe("what a person is shown of a change", () => {
+	it("is the old and new lines, each marked", () => {
+		const edits = [
+			{ oldText: "a\nb", newText: "c" },
+			{ oldText: "d", newText: "e\r+ f" },
+		];
+		assert.equal(changeText({ edits }), "- a\n- b\n+ c\n\n- d\n+ e\n+ + f");
+		assert.equal(changeText({ content: "whole" }), "whole");
+	});
+
+	it("leaves out nothing it does not know", () => {
+		for (const change of [
+			{ content: "a", mode: 1 },
+			{ edits: [{ oldText: "a", newText: "b", all: true }] },
+			{ edits: "a" },
+		])
+			assert.deepEqual(JSON.parse(changeText(change)), change);
 	});
 });

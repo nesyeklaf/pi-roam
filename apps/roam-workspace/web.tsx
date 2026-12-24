@@ -4,8 +4,10 @@ import { collectedByKey, defineFacet, Translations } from "@earendil-works/pi-ro
 import {
 	appView,
 	CheckRow,
+	CodeIcon,
 	command,
 	DescriptionIcon,
+	FolderOpenIcon,
 	LockIcon,
 	pageHold,
 	requestForm,
@@ -19,17 +21,21 @@ import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
 import { contextMentionPages } from "./context/ref-web.tsx";
 import { SearchWorkspace } from "./context/search.tsx";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceApp, WorkspaceToolsKind } from "./contract.ts";
-import { type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
+import { LanguageServices, type Surface, Surfaces, workspaceSurface } from "./contract.web.ts";
 import { LAYOUT_COMMANDS } from "./core/layout-menu.tsx";
 import { ModeSwitch, OpenChat, OpenReview, OpenWorkspace } from "./core/mode-switch.tsx";
 import { SURFACE } from "./core/presets.ts";
 import { modeRoute } from "./core/route.ts";
 import { MaximizePane, WorkspaceAppView } from "./core/workspace-app.tsx";
+import { CompareFile, FollowAgent, SaveFile } from "./editor/editor-commands.tsx";
+import { EditorSurface } from "./editor/editor-surface.tsx";
+import { ExplorerSurface } from "./editor/explorer.tsx";
 import { messages } from "./messages.ts";
 import { workspacePlugin } from "./plugin.ts";
 import { ThingSurface } from "./surfaces/thing.tsx";
 
 export default defineFacet((host, self) => {
+	host.serve(LanguageServices, { compose: (table) => table.flatMap(({ value }) => value) });
 	host.serve(Surfaces, {
 		compose: (table, { report }) => collectedByKey<Surface>(table, (entry) => entry.surface, report),
 	});
@@ -67,9 +73,31 @@ export default defineFacet((host, self) => {
 		OpenReview,
 		MaximizePane,
 		SearchWorkspace,
+		SaveFile,
+		CompareFile,
+		FollowAgent,
 		...Object.values(LAYOUT_COMMANDS),
 	])
 		command(self, each);
+	workspaceSurface(self, {
+		surface: SURFACE.files,
+		title: messages.message("explorer"),
+		icon: FolderOpenIcon,
+		component: ExplorerSurface,
+		tabs: "one",
+		menu: true,
+		keepMounted: true,
+	});
+	workspaceSurface(self, {
+		surface: SURFACE.editor,
+		title: messages.message("editor"),
+		icon: CodeIcon,
+		component: EditorSurface,
+		tabs: "each",
+		menu: false,
+		keepMounted: false,
+		tabTitle: (piece) => piece.at(-1),
+	});
 	workspaceSurface(self, {
 		surface: SURFACE.thing,
 		title: messages.message("thing"),

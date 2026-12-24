@@ -10,6 +10,12 @@ unsent message stay as they are.
   Knowledge. Move, split, resize and maximize panes. A project keeps its arrangement on this device, and you can save your own.
 - **Review**: the chat beside the changes the agent made.
 - **Surfaces** (web registry `Surfaces`): what a pane can show. Every plugin's session views (`SessionParts`) are surfaces too.
+- **Editor and explorer**: the session's files with Git's marks, open for editing beside the agent. An agent's change of a file you are
+  editing is merged, or shown as a conflict you settle; your unsaved text is never replaced. "Follow the agent" shows the files it
+  works on.
+- **Context bar** above the message: exactly what goes along with it, live or as a snapshot.
+- **Workspace permissions**: a thing you add to a project. The agents then ask before they change files or use other tools, and never
+  read files that hold secrets. Commands are recognized by their text, best effort.
 - **Mode switch** in the title bar of a session, and commands for each mode and layout.
 
 ## Rules
@@ -17,3 +23,7 @@ unsent message stay as they are.
 - Chat Mode is Pi Roam's own Coding app. This plugin changes nothing in it but the added switch.
 - The chat's pane can't be closed.
 - A layout names surfaces by their id. One whose plugin is missing is left out and comes back with it.
+
+## Install
+
+From a checkout: `npm ci --ignore-scripts` in this folder, then `pi-roam plugin install <this folder>`.

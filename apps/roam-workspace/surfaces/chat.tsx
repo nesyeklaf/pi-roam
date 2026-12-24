@@ -21,6 +21,7 @@ import {
 import { memo, useCallback, useRef } from "react";
 import { useRefLinks } from "../context/ref-links.ts";
 import styles from "../core/workspace.module.css";
+import { useWorkspace } from "../editor/workspace-context.ts";
 
 /** A hold reading no member: what the reader may do there is all that is asked. */
 const NO_READ = [] as const;
@@ -36,16 +37,18 @@ export const ChatPane = memo(function ChatPane({
 	/** Where the conversation works: relative addresses in answers start there. */
 	readonly location: Location | undefined;
 }) {
-	const composer = useRef<SessionComposerHandle>(null);
+	const own = useRef<SessionComposerHandle>(null);
+	// The workspace's: other panes bring what is asked about them here.
+	const composer = useWorkspace()?.composer ?? own;
 	// Showing the session is being here, as in the coding app.
 	useHeld(SessionPresence, { session }, NO_READ);
 	const { onShown, error } = useMarkRead(session);
 	const feed = useHeld(AgentConversation, main === undefined ? undefined : { session, conversation: main }, NO_READ);
 	const writes = feed.kind === "ready" && feed.held.can.send !== undefined;
-	const quote = useCallback((quoted: Quote) => composer.current?.quote(quoted), []);
+	const quote = useCallback((quoted: Quote) => composer.current?.quote(quoted), [composer]);
 	const root = useRef<HTMLDivElement>(null);
 	useRefLinks(root, useSessionSide(), location);
-	const pickModel = useCallback(() => composer.current?.pickModel(), []);
+	const pickModel = useCallback(() => composer.current?.pickModel(), [composer]);
 	return (
 		<AttachDrop to={composer}>
 			<div className={styles.chat} data-workspace-chat={session} ref={root}>

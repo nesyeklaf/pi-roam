@@ -135,8 +135,29 @@ function shownOf(tool: string, action: Action, args: Readonly<Record<string, unk
 	}
 }
 
-function changeText(change: Readonly<Record<string, unknown>>): string {
-	return typeof change.content === "string" ? change.content : JSON.stringify(change, null, 1);
+/**
+ * A change as a person reads it: a new file's text, or an edit's old lines marked `-` and new ones `+`. Every line carries
+ * its mark, so no text in it can pass for another part; arguments of any other shape are shown as they came.
+ */
+export function changeText(change: Readonly<Record<string, unknown>>): string {
+	const { content, edits, ...others } = change;
+	if (Object.keys(others).length > 0) return JSON.stringify(change, null, 1);
+	if (typeof content === "string" && edits === undefined) return content;
+	if (content !== undefined || !Array.isArray(edits)) return JSON.stringify(change, null, 1);
+	const parts = edits.map((edit: unknown) => {
+		if (typeof edit !== "object" || edit === null || !("oldText" in edit) || !("newText" in edit)) return undefined;
+		const { oldText, newText, ...more } = edit;
+		if (typeof oldText !== "string" || typeof newText !== "string" || Object.keys(more).length > 0) return undefined;
+		return [marked("-", oldText), marked("+", newText)].join("\n");
+	});
+	return parts.includes(undefined) ? JSON.stringify(change, null, 1) : parts.join("\n\n");
+}
+
+function marked(mark: string, text: string): string {
+	return text
+		.split(/\r\n|[\n\r\u2028\u2029]/)
+		.map((line) => `${mark} ${line}`)
+		.join("\n");
 }
 
 function refused({ because }: Exclude<Decision, { kind: "allow" }>): string {

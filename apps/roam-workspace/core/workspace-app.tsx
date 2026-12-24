@@ -40,14 +40,18 @@ import {
 	type OpenConversation,
 	OpenConversationProvider,
 	SessionCommands,
+	type SessionComposerHandle,
 	type SessionSide,
 	SessionSideProvider,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { PublishShown } from "../context/publish-shown.tsx";
 import { SearchPage, SearchWorkspace } from "../context/search.tsx";
-import { usePublishShown } from "../context/use-shown.ts";
 import { type Mode, WorkspaceApp } from "../contract.ts";
 import type { Surface } from "../contract.web.ts";
+import { EditorCommands } from "../editor/editor-commands.tsx";
+import { fileKey, fileOf, openFiles } from "../editor/open-files.ts";
+import { type WorkspaceAround, WorkspaceContext } from "../editor/workspace-context.ts";
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
 import { ChatPane } from "../surfaces/chat.tsx";
@@ -109,7 +113,11 @@ function SessionWorkspaceView({
 	const side = useWorkspaceSide(act);
 	const works = useConversationLocation(session, main);
 	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
-	usePublishShown(session, mode, arrangement, ready ? surfaces : undefined, location);
+	const composer = useRef<SessionComposerHandle>(null);
+	const around = useMemo(
+		(): WorkspaceAround => ({ composer, location, open: act.open, toChat: () => act.focus(CHAT) }),
+		[location, act],
+	);
 	useShown(session, side);
 	useCommand(MaximizePane, act.zoom);
 	useCommand(
@@ -138,22 +146,37 @@ function SessionWorkspaceView({
 	return (
 		<OpenConversationProvider value={open}>
 			<SessionSideProvider value={side}>
-				<div className={styles.workspace} data-workspace={mode} data-workspace-session={session}>
-					<MainConversationOf onTold={tell} session={session} />
-					<LayoutMenu act={act} mode={mode} saved={saved} zoomed={zoomedGroup(arrangement.tree) !== undefined} />
-					{/* Drawn once the stored layout is read: the first one would flash, and a press then would replace it. */}
-					{!ready || surfaces === undefined ? null : (
-						<Grid
-							act={act}
+				<WorkspaceContext value={around}>
+					<div className={styles.workspace} data-workspace={mode} data-workspace-session={session}>
+						<MainConversationOf onTold={tell} session={session} />
+						<PublishShown
 							arrangement={arrangement}
 							location={location}
-							main={main}
+							mode={mode}
 							session={session}
-							surfaces={surfaces}
+							surfaces={ready ? surfaces : undefined}
 						/>
-					)}
-					{main === undefined ? null : <SessionCommands conversation={main} session={session} />}
-				</div>
+						<EditorCommands open={act.open} session={session} />
+						<LayoutMenu
+							act={act}
+							mode={mode}
+							saved={saved}
+							zoomed={zoomedGroup(arrangement.tree) !== undefined}
+						/>
+						{/* Drawn once the stored layout is read: the first one would flash, and a press then would replace it. */}
+						{!ready || surfaces === undefined ? null : (
+							<Grid
+								act={act}
+								arrangement={arrangement}
+								location={location}
+								main={main}
+								session={session}
+								surfaces={surfaces}
+							/>
+						)}
+						{main === undefined ? null : <SessionCommands conversation={main} session={session} />}
+					</div>
+				</WorkspaceContext>
 			</SessionSideProvider>
 		</OpenConversationProvider>
 	);
@@ -188,6 +211,7 @@ function Grid({
 	const { t } = useMessages(messages);
 	const text = useMessageText();
 	const { tree, views, focused } = arrangement;
+	const dirty = useSyncExternalStore(openFiles.subscribe, openFiles.dirty);
 	const chat = useMemo(
 		() => <ChatPane location={location} main={main} session={session} />,
 		[location, main, session],
@@ -198,9 +222,10 @@ function Grid({
 			const surface = surfaces.get(view.surface);
 			// Its plugin is away: the tree keeps its place, the grid leaves it out.
 			if (surface === undefined) continue;
+			const file = fileOf(view);
 			shown.push({
 				pane,
-				title: surface.tabTitle?.(view.piece) ?? text(surface.title),
+				title: `${file !== undefined && dirty.has(fileKey(file)) ? "● " : ""}${surface.tabTitle?.(view.piece) ?? text(surface.title)}`,
 				icon: surface.icon,
 				closable: true,
 				keepMounted: surface.keepMounted,
@@ -210,7 +235,7 @@ function Grid({
 			});
 		}
 		return shown;
-	}, [views, surfaces, chat, t, text, act, main, session]);
+	}, [views, surfaces, chat, dirty, t, text, act, main, session]);
 	const offered = useMemo(
 		() =>
 			[...surfaces.values()].filter(

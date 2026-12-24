@@ -3,6 +3,7 @@
 
 import type { ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { type SidePartToken, slotOf, useHost, usePageSlot, useRegistry } from "@earendil-works/pi-roam/v1/web";
+import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import type { PaneEdit, PaneGroupId, PaneId } from "@earendil-works/pi-roam/v1/web/layout";
 import {
 	type SessionPart,
@@ -12,6 +13,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useId, useMemo, useSyncExternalStore } from "react";
 import type { Mode } from "../contract.ts";
+import { fileOf, isEdited } from "../editor/open-files.ts";
 import {
 	type Arrangement,
 	closeViews,
@@ -57,7 +59,7 @@ export function useArrangement(project: WorkspaceId, mode: Mode) {
 		return {
 			edit: (edit) => change((now) => edited(now, edit)),
 			focus: (pane) => change((now) => focusPane(now, pane)),
-			close: (panes) => change((now) => closeViews(now, panes)),
+			close: (panes) => change((now) => closeViews(now, panes, SURFACE.editor)),
 			open: (view, how) => change((now) => openView(now, view, how)),
 			piece: (pane, piece) => change((now) => movedTo(now, pane, piece)),
 			zoom: () => change(toggledZoom),
@@ -84,7 +86,7 @@ export function useWorkspaceSide(act: ArrangementActions): SessionSide {
 					return;
 				}
 				const part = parts?.find((each) => each.slot === "side" && each.part === target.part);
-				if (part?.slot === "side") act.open(viewOfPart(part, value), howOf(options));
+				if (part?.slot === "side") act.open(inEditor(viewOfPart(part, value)), howOf(options));
 			},
 		}),
 		[area, parts, act],
@@ -94,6 +96,14 @@ export function useWorkspaceSide(act: ArrangementActions): SessionSide {
 /** The view of side entry `part` at `value` (none: its start). */
 function viewOfPart(part: Extract<SessionPart, { slot: "side" }>, value: unknown): View {
 	return { surface: part.part, tabs: part.tabs, piece: value === undefined ? [] : part.pieceOf(value) };
+}
+
+/** Text files open in the workspace's editor; what a viewer shows better (a picture, a PDF) stays in Pi Roam's File pane. */
+function inEditor(view: View): View {
+	const file = view.surface === FilePane.part ? fileOf(view) : undefined;
+	return file !== undefined && isEdited(file.path)
+		? { surface: SURFACE.editor, tabs: "each", piece: view.piece }
+		: view;
 }
 
 /** A session view's open options as the arrangement takes them: with the focus unless told otherwise. */

@@ -171,12 +171,12 @@ async function readChanges(path: string | undefined, env: ExecutionEnv, context:
 
 /**
  * What `git` prints in the conversation's folder; `undefined` when it fails or prints more than `CHANGES_MAX`. Paths go
- * as they are (`--literal-pathspecs`), without a shell.
+ * as they are (`--literal-pathspecs`), without a shell; no program the repository's settings name for a status runs.
  */
 async function git(args: readonly string[], env: ExecutionEnv, context: Context): Promise<string | undefined> {
 	let printed = "";
 	const ran = await env.exec(
-		["git", "--literal-pathspecs", "--no-optional-locks", ...args],
+		["git", "--literal-pathspecs", "--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
 		{
 			timeout: 20,
 			onOutput: (text, _context, { stream }) => {

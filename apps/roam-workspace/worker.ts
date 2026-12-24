@@ -14,10 +14,16 @@ import {
 import { policyHooks } from "./context/gate.ts";
 import { contextMentions, contextTools } from "./context/ref-worker.ts";
 import { PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
+import { serveAgentFiles, tellTouched } from "./editor/agent-files.ts";
 import { workspacePlugin } from "./plugin.ts";
 
 export default defineFacet((host, self) => {
 	contextMentions(self);
+	serveAgentFiles(host);
+	contribute(host, workspacePlugin.id("tell-touched"), (self) => {
+		const harness = self.registry(SessionHarness);
+		tellTouched(self, () => harness.value);
+	});
 	switchesTools(self, WorkspaceToolsKind, {
 		description:
 			"What the person's workspace shows: read files, changes and snapshots by their workspace:// address.",

@@ -11,6 +11,7 @@ import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions
 import type { SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
 import { useLayoutEffect } from "react";
+import { fileKey, openFiles } from "../editor/open-files.ts";
 import { messages } from "../messages.ts";
 import { fileAt, ShownNow } from "./attached.ts";
 import { RefMention, type RefSubject, StateMention } from "./refs.ts";
@@ -40,7 +41,16 @@ export function opening(uri: string, location: Location | undefined): ((side: Se
 	const ref = parseRef(uri);
 	if (ref?.kind === "changes") return (side) => side.open(ChangesPaneToken, undefined);
 	const file = fileAt(uri, location);
-	return file === undefined ? undefined : (side) => side.open(FilePane, file, { pending: true });
+	if (file === undefined) return undefined;
+	const lines = ref?.kind === "file" ? ref.lines : undefined;
+	return (side) => {
+		if (lines !== undefined)
+			openFiles.reveal(
+				fileKey(file),
+				lines.from === lines.to ? { line: lines.from } : { line: lines.from, to: lines.to },
+			);
+		side.open(FilePane, file, { pending: true });
+	};
 }
 
 /** The words for address `uri` in a chip; `changes` names all changes. */

@@ -135,3 +135,45 @@ export function serverErrors(w: World): readonly unknown[] {
 export function pageErrors(w: World): readonly string[] {
 	return w.b.errors.filter((error) => !error.includes('reads "comments" but never uses it'));
 }
+
+/** Whether the page shows `selector`, as an expression to wait for. */
+export const shows = (selector: string): string => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+
+/** The text of the editor in sight, as an expression; `undefined` when none is. CodeMirror is in a shadow root. */
+export const CODE =
+	'[...(document.querySelector("[data-workspace-code]")?.shadowRoot.querySelectorAll(".cm-line") ?? [])].map((line) => line.textContent).join("\\n")';
+
+/** Opens the explorer's file `name` in the editor and waits for it. */
+export async function openFile(w: World, name: string): Promise<void> {
+	await w.b.wait(shows(`[data-workspace-entry="${name}"]`));
+	await w.b.click(`[data-workspace-entry="${name}"]`);
+	await w.b.wait(shows(`[data-workspace-code$="${name}"]`));
+}
+
+/** Presses `key` with Control (`ctrl`) and Shift (`shift`) as asked. */
+export async function press(
+	w: World,
+	key: string,
+	{ ctrl = false, shift = false }: { readonly ctrl?: boolean; readonly shift?: boolean } = {},
+): Promise<void> {
+	const code = KEYS[key] ?? key.toUpperCase().charCodeAt(0);
+	const event = {
+		key,
+		code: key.length === 1 ? `Key${key.toUpperCase()}` : key,
+		windowsVirtualKeyCode: code,
+		modifiers: (ctrl ? 2 : 0) + (shift ? 8 : 0),
+	};
+	await w.b.call("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
+	await w.b.call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+}
+
+const KEYS: Readonly<Record<string, number>> = { Home: 36, End: 35, ArrowDown: 40, ArrowUp: 38, Escape: 27 };
+
+/** Puts the caret at line `line`'s start and types `text` there. */
+export async function typeAt(w: World, line: number, text: string): Promise<void> {
+	await w.b.click("[data-workspace-code]");
+	await press(w, "Home", { ctrl: true });
+	for (let at = 1; at < line; at++) await press(w, "ArrowDown");
+	await press(w, "Home");
+	await w.b.call("Input.insertText", { text });
+}

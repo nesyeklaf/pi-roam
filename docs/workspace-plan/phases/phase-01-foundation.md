@@ -28,7 +28,7 @@ Status: built and checked live. Open: the full existing suite against its baseli
 - [x] `npm run check` at the root and in `apps/roam-workspace` pass (the root check does not cover the new package)
 - [x] New tests pass
 - [x] Checked live in a running Pi, at 1500x950 and 390x844
-- [ ] No new failures in the existing suite: the baseline is done, the comparison run is under way
+- [ ] No new failures in the existing suite: compared by name in WSL. Two failures were ours alone: `assert-operands` (our tests, fixed) and `place-picker` (3 of 17 runs against 0 of 13, being measured)
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 
 ## Evidence

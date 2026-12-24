@@ -23,6 +23,11 @@
 	padding: 0;
 }
 
+/* It scrolls inside itself, so it is as high as its pane, never as high as its text. */
+.surface:has([data-workspace-edge]) {
+	block-size: 100%;
+}
+
 .chat {
 	flex: 1;
 	display: flex;

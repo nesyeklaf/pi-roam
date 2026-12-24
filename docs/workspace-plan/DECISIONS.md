@@ -72,3 +72,16 @@ last one. The person sees its exact text before it goes and can turn it off, the
 changes), and the conversation keeps what was true at that moment.
 Consequence: in a long turn the state is as old as the last message. The shared server object of D-005 is built in phase 07 with
 `workspace.inspect`, its first reader.
+
+## D-016 The plugin has its own dependencies and lockfile
+2026-12-24. Accepted. Pi refuses a plugin whose packages resolve outside its own `node_modules`, and npm puts a workspace's packages
+in the root's. So `apps/roam-workspace` is left out of the root workspaces (one line in the root `package.json`) and installs for
+itself: `npm ci --ignore-scripts` in its folder. The root lockfile stays as it was, which settles the open lockfile question.
+
+## D-017 A save compares, then writes in place
+2026-12-24. Accepted. The server hashes what the disk holds, compares it with what the editor started from, and writes only when
+they match. Saves of one file go one after another. The write is in place, as the agents' tools write, so mode and links stay.
+Consequence: a write by another program in the moment between is overwritten. No file system here offers a compare-and-write.
+
+## D-018 Unsaved text is kept in the browser
+2026-12-24. Accepted. Per file, on this device. Never for a file the policy calls a secret.

@@ -92,13 +92,17 @@ apps/roam-workspace/            the plugin eysen.workspace, one plugin, installe
   test/
 ```
 
-It must be a workspace of the root `package.json` (`apps/*` already matches), with exact dependency versions.
+It is no workspace of the root: Pi takes a plugin's packages only from the plugin's own `node_modules` (D-016).
 Pi Roam's test runner only knows `apps/roam`, so its own tests run through `/v1/testing/register`.
 
 **Layouts (built).** An arrangement is a pane tree, a view per pane (`surface`, `piece`) and the pane in focus. Each project has
 one for Workspace, one for Review and the saved ones, in a page slot (browser storage, D-013). Only ids are stored; a surface
 whose plugin is missing is left out and comes back with it. The tree's group ids are ours: `paneTree` gives every
 one-group tree the same id, and a tree joined from several of those does not read back from storage.
+
+**Editor (built).** One `FileBuffer` per open file holds the text, what it started from and that text's hash. Whatever comes to the
+disk goes through it: taken over, merged, or a conflict. The server object `OpenFile` watches the file and saves only over what the
+buffer started from. `AgentFiles` is the event path from the agents' file tools to the page.
 
 ## 6. Contracts
 

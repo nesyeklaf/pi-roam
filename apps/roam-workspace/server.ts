@@ -8,6 +8,7 @@ import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { DEFAULT_POLICY, PolicyRules } from "./context/policy.ts";
 import { SnapshotStore, serveSnapshots } from "./context/snapshots.ts";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
+import { serveEditorFiles } from "./editor/files-server.ts";
 import { workspacePlugin } from "./plugin.ts";
 
 /** Each permissions thing's rules. */
@@ -23,6 +24,7 @@ const Switches = workspacePlugin.thingValue(WorkspaceToolsKind, "switches", swit
 export default defineFacet((host, self) => {
 	serveRequestTypes(self, [ActionApproval]);
 	serveSnapshots(host);
+	serveEditorFiles(host);
 	self.contribute(SessionRemoved, async (session, ctx) => {
 		await (await ctx.get(SnapshotStore, {})).clear({ session }, ctx);
 	});

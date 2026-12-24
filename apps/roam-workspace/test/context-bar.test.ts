@@ -6,22 +6,11 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { BROWSER_SKIP, DESKTOP, PHONE, SHOTS } from "@earendil-works/pi-roam/v1/testing";
-import { pageErrors, serverErrors, type World, world } from "./world.ts";
+import { CODE, openFile, pageErrors, serverErrors, shows, world } from "./world.ts";
 
 const WIDE = { ...DESKTOP, width: 1500, height: 950 };
-const shows = (selector: string) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
 const count = (selector: string) => `document.querySelectorAll(${JSON.stringify(selector)}).length`;
 const answers = (n: number) => `document.querySelector("[data-transcript]")?.textContent.split("Read ").length > ${n}`;
-
-async function openFile(w: World, name: string): Promise<void> {
-	await w.b.wait(
-		`[...document.querySelectorAll('[data-workspace-surface="pi.files.pane"] *')].some((e) => e.textContent === "${name}")`,
-	);
-	await w.b.evaluate(
-		`[...document.querySelectorAll('[data-workspace-surface="pi.files.pane"] *')].filter((e) => e.textContent === "${name}").at(-1).click()`,
-	);
-	await w.b.wait(shows('[data-workspace-surface="pi.files.file"]'));
-}
 
 describe("the context bar", { skip: BROWSER_SKIP }, () => {
 	it("sends what it shows, once, and an answer's address opens its file", async () => {
@@ -61,10 +50,10 @@ describe("the context bar", { skip: BROWSER_SKIP }, () => {
 			await w.b.wait(answers(2));
 			assert.equal(await sent(), "eysen.workspace.state,eysen.workspace.ref", "nothing goes twice");
 
-			await w.b.click('[data-pane-tab^="view:pi.files.file"] [aria-label^="Close"]');
-			await w.b.wait(`!${shows('[data-workspace-surface="pi.files.file"]')}`);
+			await w.b.click('[data-pane-tab*="main.ts"] [aria-label^="Close"]');
+			await w.b.wait(`!${shows("[data-workspace-code]")}`);
 			await w.b.click("[data-workspace-link]");
-			await w.b.wait(shows('[data-workspace-surface="pi.files.file"]'));
+			await w.b.wait(`${CODE}.includes("answer = 42")`);
 			assert.deepEqual([pageErrors(w), serverErrors(w)], [[], []]);
 		} finally {
 			await w.close();
@@ -102,9 +91,7 @@ describe("the context bar", { skip: BROWSER_SKIP }, () => {
 			);
 			await w.b.screenshot(join(SHOTS, "workspace-search.png"));
 			await w.b.click('[data-command-row="other.ts"]');
-			await w.b.wait(
-				`document.querySelector('[data-workspace-surface="pi.files.file"]')?.textContent.includes("other = 1")`,
-			);
+			await w.b.wait(`${CODE}.includes("other = 1")`);
 			assert.deepEqual([pageErrors(w), serverErrors(w)], [[], []]);
 		} finally {
 			await w.close();

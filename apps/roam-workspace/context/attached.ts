@@ -2,14 +2,12 @@
 // workspace's state goes along. Kept per person and device, so a reload loses nothing. And what the workspace shows now,
 // for the context bar and the `@` list, which may show outside it.
 
-import { arr, bool, checkValue, nul, obj, resolvedPath, segmentsPath, str, union } from "@earendil-works/pi-roam/v1";
+import { arr, bool, checkValue, nul, obj, resolvedPath, str, union } from "@earendil-works/pi-roam/v1";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
-import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
-import type { View } from "../core/layout.ts";
 import { workspaceWeb } from "../web-plugin.ts";
 import { RefSubject, STATE_MAX } from "./refs.ts";
-import { formatRef, parseRef, refPath } from "./uri.ts";
+import { formatRef, type Lines, parseRef, refPath } from "./uri.ts";
 
 /** How many references one message takes from the bar. */
 export const REFS_MAX = 20;
@@ -68,18 +66,15 @@ export function withOtherMode(before: Attached, uri: string): Attached {
 }
 
 /** The live reference to file `path` on `machine`, for a conversation working at `location`; none on another machine. */
-export function fileRef(machine: string, path: string, location: Location | undefined): RefSubject | undefined {
+export function fileRef(
+	machine: string,
+	path: string,
+	location: Location | undefined,
+	lines?: Lines,
+): RefSubject | undefined {
 	if (location === undefined || location.machine !== machine) return undefined;
-	return { uri: formatRef({ kind: "file", path: refPath(path, location.folder) }), as: "live", at: location };
-}
-
-/** The live reference to the file `view` shows, when it is a file's. */
-export function viewRef(view: View, location: Location | undefined): RefSubject | undefined {
-	if (view.surface !== FilePane.part) return undefined;
-	// The File pane's piece: the machine, then the path's segments.
-	const [machine, ...segments] = view.piece;
-	const path = segmentsPath(segments);
-	return machine === undefined || path === undefined ? undefined : fileRef(machine, path, location);
+	const at = lines === undefined ? {} : { lines };
+	return { uri: formatRef({ kind: "file", path: refPath(path, location.folder), ...at }), as: "live", at: location };
 }
 
 /** The machine and full path file address `uri` names at `location`, for the File pane. */

@@ -43,6 +43,8 @@ export const CHAT = "chat" as PaneId;
 export type OpenHow = {
 	/** The new view takes the focus; else it is a tab behind the one the person looks at. */
 	readonly focus: boolean;
+	/** Without the focus: it still comes in sight, unless the person works in that group. */
+	readonly show?: boolean;
 	/** It is its group's preview: the next one takes its place. */
 	readonly pending?: boolean;
 	/** The group it goes into; left out: the rule's. */
@@ -59,13 +61,25 @@ export function paneOf(view: View): PaneId {
 /**
  * `now` with `view` open. One open already stays where it is, at `view`'s piece. A new one goes into `how.group`, else the
  * group holding its surface's other tabs, else the focused group unless that is the chat's, else the first group without
- * the chat, else a new group beside the chat. Without `focus` it never covers what a group shows.
+ * the chat, else a new group beside the chat. Without `focus` it covers what a group shows only when `how.show` asks it to.
+ * A surface's empty pane (one with a tab per piece, at no piece yet) gives its place to the first piece.
  */
 export function openView(now: Arrangement, view: View, how: OpenHow): Arrangement {
 	const pane = paneOf(view);
 	const views = { ...now.views, [pane]: view };
-	if (groupOf(now.tree, pane) !== undefined)
-		return how.focus ? { tree: activatePane(now.tree, pane), views, focused: pane } : { ...now, views };
+	const there = groupOf(now.tree, pane);
+	if (there !== undefined) {
+		if (how.focus) return { tree: activatePane(now.tree, pane), views, focused: pane };
+		const shows = how.show === true && !there.tabs.includes(now.focused);
+		return shows ? { ...now, tree: activatePane(now.tree, pane), views } : { ...now, views };
+	}
+	const empty = paneOf({ ...view, piece: [] });
+	const place = view.tabs === "each" && pane !== empty ? groupOf(now.tree, empty) : undefined;
+	if (place !== undefined) {
+		const taken = { ...now, tree: replacePane(now.tree, empty, pane), views: without(views, [empty]) };
+		const focused = how.focus || now.focused === empty ? pane : now.focused;
+		return { ...taken, tree: how.focus ? activatePane(taken.tree, pane) : taken.tree, focused };
+	}
 	const groups = groupsOf(now.tree);
 	const into =
 		groups.find((group) => group.paneGroup === how.group) ??
@@ -76,7 +90,8 @@ export function openView(now: Arrangement, view: View, how: OpenHow): Arrangemen
 		const tree = openPane(now.tree, pane, CHAT);
 		return { tree, views, focused: how.focus ? pane : now.focused };
 	}
-	const active = how.focus ? pane : (into.active ?? pane);
+	const shows = how.focus || (how.show === true && !into.tabs.includes(now.focused));
+	const active = shows ? pane : (into.active ?? pane);
 	const focused = how.focus ? pane : now.focused;
 	const before = into.pending;
 	if (how.pending !== true || before === null) {
@@ -87,16 +102,35 @@ export function openView(now: Arrangement, view: View, how: OpenHow): Arrangemen
 	// The group's preview gives its place to the new one, also in sight where it was shown.
 	const replaced = replacePane(now.tree, before, pane);
 	return {
-		tree: how.focus ? activatePane(replaced, pane) : replaced,
+		tree: shows ? activatePane(replaced, pane) : replaced,
 		views: without(views, [before]),
 		focused: before === now.focused ? pane : focused,
 	};
 }
 
-/** `now` without the views `panes` (never the chat), the focus where the layout's `closePanes` puts it. */
-export function closeViews(now: Arrangement, panes: readonly PaneId[]): Arrangement {
+/**
+ * `now` without the views `panes` (never the chat), the focus where the layout's `closePanes` puts it. The last piece of
+ * surface `stays` leaves its empty pane, so the next one opens where the others were.
+ */
+export function closeViews(now: Arrangement, panes: readonly PaneId[], stays?: string): Arrangement {
 	const closed = panes.filter((pane) => pane !== CHAT && now.views[pane] !== undefined);
 	if (closed.length === 0) return now;
+	const last = closed.findLast((pane) => now.views[pane]?.surface === stays && now.views[pane]?.piece.length !== 0);
+	const others = Object.entries(now.views).some(
+		([pane, view]) => view.surface === stays && !closed.includes(pane as PaneId),
+	);
+	if (last !== undefined && !others) {
+		const view: View = { surface: now.views[last]!.surface, tabs: "each", piece: [] };
+		const left: Arrangement = {
+			tree: replacePane(now.tree, last, paneOf(view)),
+			views: { ...without(now.views, [last]), [paneOf(view)]: view },
+			focused: now.focused === last ? paneOf(view) : now.focused,
+		};
+		return closeViews(
+			left,
+			closed.filter((pane) => pane !== last),
+		);
+	}
 	const { tree, focus } = closePanes(now.tree, closed, now.focused);
 	return { tree, views: without(now.views, closed), focused: focus ?? CHAT };
 }

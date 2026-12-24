@@ -1,0 +1,107 @@
+/* The editor fills its pane: a bar, what has to be settled, the text. */
+.editor {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-block-size: 0;
+	block-size: 100%;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	min-inline-size: 0;
+}
+
+/* The path's end names the file: its start gives way. */
+.path {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	direction: rtl;
+	text-align: start;
+	unicode-bidi: plaintext;
+	color: var(--semantic-color-text-secondary);
+}
+
+.state {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+}
+
+.note {
+	margin: 0;
+	padding: 0 var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.code {
+	flex: 1;
+	min-block-size: 0;
+}
+
+.empty {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex: 1;
+	padding: var(--semantic-dimension-space-padding-medium);
+	text-align: center;
+}
+
+.explorer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.branch {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary);
+}
+
+.mark {
+	flex: none;
+	margin-inline-start: auto;
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	font-weight: 600;
+}
+
+.mark[data-workspace-mark="new"] {
+	color: var(--semantic-color-text-positive);
+}
+
+.mark[data-workspace-mark="changed"] {
+	color: var(--semantic-color-text-warning);
+}
+
+.mark[data-workspace-mark="deleted"],
+.mark[data-workspace-mark="conflict"] {
+	color: var(--semantic-color-text-negative);
+}
+
+.faded {
+	color: var(--semantic-color-text-secondary);
+}
+
+.make {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+}
