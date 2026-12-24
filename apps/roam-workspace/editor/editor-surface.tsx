@@ -24,6 +24,7 @@ import { secretPath } from "../context/secrets.ts";
 import { refPath } from "../context/uri.ts";
 import type { SurfaceProps } from "../contract.web.ts";
 import { SURFACE } from "../core/presets.ts";
+import { isPrivateNote, vaultsNow } from "../knowledge/vaults-now.ts";
 import { messages } from "../messages.ts";
 import { ASKS, type Ask, askedAbout } from "./ask.ts";
 import { FileBuffer } from "./buffer.ts";
@@ -312,7 +313,11 @@ function Editing({
 	}, [buffer, save, compareCommit]);
 	// What the comparison shows is the view's: gone with it, so another visit starts without.
 	useEffect(() => () => void buffer.view?.dispatch({ effects: COMPARISON.reconfigure([]) }), [buffer]);
-	const ask = useAsk(file, buffer, session, setSaid);
+	const vaults = useSyncExternalStore(vaultsNow.subscribe, vaultsNow.all);
+	const privately = isPrivateNote(vaults, file);
+	const asks = useAsk(file, buffer, session, setSaid);
+	// A private note's text goes to no model, asked about or not.
+	const ask = privately ? undefined : asks;
 	return (
 		<div className={styles.editor} data-workspace-edge="" data-workspace-editor={file.path}>
 			<div className={styles.bar}>
@@ -406,8 +411,13 @@ function Editing({
 				</output>
 			) : null}
 			{said === undefined ? null : <p className={styles.note}>{said}</p>}
+			{privately ? (
+				<p className={styles.note} data-workspace-private-note="">
+					{t("keptFromPi")}
+				</p>
+			) : null}
 			<ErrorLine text={error} />
-			<CodeMirror buffer={buffer} file={file} writable={writable} />
+			<CodeMirror buffer={buffer} file={file} session={session} writable={writable} />
 		</div>
 	);
 }

@@ -30,7 +30,11 @@
 		"@codemirror/search": "6.7.3",
 		"@codemirror/state": "6.7.6",
 		"@codemirror/view": "6.44.3",
-		"@lezer/highlight": "1.2.5"
+		"@lezer/common": "1.5.7",
+		"@lezer/highlight": "1.2.5",
+		"@lezer/markdown": "1.8.3",
+		"d3-force": "3.0.0",
+		"yaml": "2.9.0"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-roam": "^1.11.0"
@@ -40,5 +44,8 @@
 		"check": "tsc -p . --noEmit && biome check --error-on-warnings . && node --conditions=source --disable-warning=ExperimentalWarning ../roam/src/bin.ts plugin check .",
 		"test": "node --conditions=source --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/**/*.test.ts\"",
 		"test:page": "node --conditions=source --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 --test-force-exit \"test/**/*.test.tsx\""
+	},
+	"devDependencies": {
+		"@types/d3-force": "3.0.10"
 	}
 }

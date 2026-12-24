@@ -46,6 +46,8 @@ export const COMPARISON = new Compartment();
 export const WORDS = new Compartment();
 /** The language services for the file; reconfigured as plugins come and go. */
 export const SERVICES = new Compartment();
+/** What a note of a vault gets beside; reconfigured as its vault comes and goes. */
+export const NOTES = new Compartment();
 /** What the component listens with: another one at each mount. */
 export const LISTENER = new Compartment();
 
@@ -58,6 +60,7 @@ export function editorSetup(name: string): Extension {
 		WORDS.of([]),
 		SERVICES.of([]),
 		LISTENER.of([]),
+		NOTES.of([]),
 		COMPARISON.of([]),
 		lineNumbers(),
 		highlightActiveLineGutter(),

@@ -9,6 +9,7 @@ import {
 	DescriptionIcon,
 	FolderOpenIcon,
 	LockIcon,
+	NeurologyIcon,
 	PublicIcon,
 	pageHold,
 	requestForm,
@@ -35,6 +36,11 @@ import { MaximizePane, WorkspaceAppView } from "./core/workspace-app.tsx";
 import { CompareFile, FollowAgent, SaveFile } from "./editor/editor-commands.tsx";
 import { EditorSurface } from "./editor/editor-surface.tsx";
 import { ExplorerSurface } from "./editor/explorer.tsx";
+import { VaultMake } from "./knowledge/add-vault.tsx";
+import { VaultKind } from "./knowledge/contract.ts";
+import { NotesSurface } from "./knowledge/notes-surface.tsx";
+import { VaultSettings } from "./knowledge/vault-settings.tsx";
+import { VAULT_READ } from "./knowledge/vaults-now.ts";
 import { messages } from "./messages.ts";
 import { workspacePlugin } from "./plugin.ts";
 import { ThingSurface } from "./surfaces/thing.tsx";
@@ -61,6 +67,14 @@ export default defineFacet((host, self) => {
 		configuration: true,
 		settings: { component: PolicySettings, read: POLICY_READ },
 	});
+	thingPage(self, VaultKind, {
+		title: messages.message("vault"),
+		icon: NeurologyIcon,
+		views: [],
+		configuration: true,
+		settings: { component: VaultSettings, read: VAULT_READ },
+		make: { component: VaultMake },
+	});
 	requestForm(self, ActionApproval);
 	contextMentionPages(self);
 	composerPart(self, { slot: "context", part: workspacePlugin.id("context-bar"), component: ContextBar });
@@ -74,6 +88,8 @@ export default defineFacet((host, self) => {
 		labels: {
 			read: { label: messages.message("toolRead") },
 			"browser-inspect": { label: messages.message("toolBrowserInspect") },
+			"knowledge-query": { label: messages.message("toolKnowledgeQuery") },
+			"knowledge-write": { label: messages.message("toolKnowledgeWrite") },
 			"browser-act": { label: messages.message("toolBrowserAct"), line: messages.message("toolBrowserActLine") },
 		},
 	});
@@ -140,6 +156,15 @@ export default defineFacet((host, self) => {
 			opens: "open",
 		}),
 	]);
+	workspaceSurface(self, {
+		surface: SURFACE.notes,
+		title: messages.message("notes"),
+		icon: NeurologyIcon,
+		component: NotesSurface,
+		tabs: "one",
+		menu: true,
+		keepMounted: false,
+	});
 	workspaceSurface(self, {
 		surface: SURFACE.thing,
 		title: messages.message("thing"),

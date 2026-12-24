@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 
-**Now:** phases 00 to 05 are done.
-**Next step:** phase 06 (knowledge).
+**Now:** phases 00 to 06 are done.
+**Next step:** phase 07 (search and orchestration).
 
 | Phase | State |
 | --- | --- |
@@ -13,7 +13,7 @@ Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 | [03 Editor](phases/phase-03-editor.md) | done |
 | [04 Terminal](phases/phase-04-terminal.md) | done |
 | [05 Browser](phases/phase-05-browser.md) | done |
-| [06 Knowledge](phases/phase-06-pkm.md) | not started |
+| [06 Knowledge](phases/phase-06-pkm.md) | done |
 | [07 Intelligence](phases/phase-07-intelligence.md) | not started |
 
 ## Resume in a fresh session

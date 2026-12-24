@@ -169,6 +169,8 @@ export const Browser = workspacePlugin.remote("browser", {
 		/** The address of a page's socket (`socket.ts`), good once for the calling sign-in. */
 		attach: method(obj({ page: PageId }), obj({ url: str() })),
 		read: method(obj({ page: PageId, read: PageRead }), PageAnswer),
+		/** What a note keeps of a page: its article, or what is selected on it, as Markdown. */
+		clip: method(obj({ page: PageId }), obj({ url: str(), title: str(), text: str() })),
 		judge: method(obj({ act: PageAct }), Judged),
 		/**
 		 * Does an agent's act, which was let by as `what` and `always` (`judge`): refused when the page changed what it is

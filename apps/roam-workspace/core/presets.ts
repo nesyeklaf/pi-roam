@@ -89,8 +89,9 @@ const LAYOUTS: Readonly<Record<Preset | "review", Part>> = {
 	knowledge: {
 		direction: "row",
 		parts: [
-			[0.62, { tabs: ["notes", "files"] }],
-			[0.38, { tabs: ["chat"] }],
+			[0.26, { tabs: ["notes", "files"] }],
+			[0.42, { tabs: ["editor"] }],
+			[0.32, { tabs: ["chat"] }],
 		],
 	},
 	review: {

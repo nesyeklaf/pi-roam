@@ -80,16 +80,14 @@ Chord and Durable are not touched.
 
 ## 5. Structure
 
-Built: the root files, `core/`, `surfaces/chat.tsx`, `surfaces/thing.tsx`, `test/`. The rest is [plan].
-
 ```text
 apps/roam-workspace/            the plugin eysen.workspace, one plugin, installed as a folder source
   plugin.json  plugin.ts  contract.ts  own.ts  messages.ts
   server.ts  worker.ts  web.tsx     facets: they only register what the folders below give
   core/       shell, modes, presets, surface registry, commands, persistence
-  context/    uris, awareness, context bar, snapshots, policy, events, search
-  surfaces/   editor/  explorer/  terminals/  browser/  knowledge/  chat/
-  tools/      the agent's tools
+  context/    uris, awareness, context bar, snapshots, policy, search
+  surfaces/   the chat, and things opened from it
+  editor/     terminal/  browser/  knowledge/   one folder per surface, with its server part and agent tools
   test/
 ```
 
@@ -112,6 +110,10 @@ the marks anew for the agent, so no page has to be open.
 **Browser (built).** `Browsers` holds one Chrome per project and each session's pages; a page is live only once somebody looks.
 People hold `Browser` for state and calls, and a socket for pictures and input. Agents reach the same pages by `read`, `judge` and
 `act`. The gate judges, the server judges again and acts (D-020).
+
+**Knowledge (built).** A vault is a thing with a folder. `Vaults` holds one `VaultIndex` per vault in use; every question names who asks, and an
+agent gets the notes outside the private folders alone. `vaultsNow` tells the page which open file is a note, whose, and whether it is
+private. The editor and the index read a note with one grammar (`note-grammar.ts`).
 
 ## 6. Contracts
 

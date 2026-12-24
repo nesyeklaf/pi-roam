@@ -1,5 +1,5 @@
 // The plugin's server facet: the workspace permissions' rules, the approval request's type, the
-// snapshots, the editor's files, the browsers, the tools' switches.
+// snapshots, the editor's files, the browsers, the vaults of notes, the tools' switches.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
@@ -14,6 +14,9 @@ import { DEFAULT_POLICY, PolicyRules } from "./context/policy.ts";
 import { SnapshotStore, serveSnapshots } from "./context/snapshots.ts";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
 import { serveEditorFiles } from "./editor/files-server.ts";
+import { serveKnowledge } from "./knowledge/vault-server.ts";
+import { serveVaultStore } from "./knowledge/vault-store.ts";
+import { serveVaults } from "./knowledge/vaults.ts";
 import { workspacePlugin } from "./plugin.ts";
 
 /** Each permissions thing's rules. */
@@ -34,6 +37,9 @@ export default defineFacet((host, self) => {
 	serveBrowsers(host);
 	serveBrowser(host);
 	servePageSocket(host);
+	serveVaultStore(host);
+	serveVaults(host);
+	serveKnowledge(host);
 	self.contribute(SessionRemoved, async (session, ctx) => {
 		await (await ctx.get(SnapshotStore, {})).clear({ session }, ctx);
 	});

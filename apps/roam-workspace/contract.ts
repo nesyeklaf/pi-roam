@@ -17,7 +17,13 @@ export const MODES = ["workspace", "review"] as const;
 export type Mode = (typeof MODES)[number];
 
 /** The agents' workspace tools, one switch each. */
-export const WORKSPACE_SWITCHES = ["read", "browser-inspect", "browser-act"] as const;
+export const WORKSPACE_SWITCHES = [
+	"read",
+	"browser-inspect",
+	"browser-act",
+	"knowledge-query",
+	"knowledge-write",
+] as const;
 
 /** The agents' workspace tools (`eysen__workspace__tools__…`): in effect everywhere from Pi down, off by its switches. */
 export const WorkspaceToolsKind = workspacePlugin.thing("tools", toolSwitches(WORKSPACE_SWITCHES, "Workspace tools"));

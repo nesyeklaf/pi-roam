@@ -14,6 +14,7 @@ import type { Mode } from "../contract.ts";
 import type { Arrangement, View } from "../core/layout.ts";
 import type { SurfaceMap } from "../core/surfaces.ts";
 import { fileKey, fileOf, openFiles } from "../editor/open-files.ts";
+import { isPrivateNote, vaultsNow } from "../knowledge/vaults-now.ts";
 import { failed } from "../terminal/marks.ts";
 import { terminalRef } from "../terminal/terminal-surface.tsx";
 import { stateOf, terminalOf, terminalsNow } from "../terminal/terminals-now.ts";
@@ -41,8 +42,10 @@ export function PublishShown({
 	const files = useSyncExternalStore(openFiles.subscribe, () => editing(arrangement));
 	const terminals = useSyncExternalStore(terminalsNow.subscribe, () => running(arrangement));
 	const pages = useSyncExternalStore(pagesNow.subscribe, () => browsing(arrangement));
+	const vaults = useSyncExternalStore(vaultsNow.subscribe, vaultsNow.all);
 	const shown = useMemo((): Shown => {
-		if (surfaces === undefined) return null;
+		// Before the vaults are known nothing says which notes the agents are kept from.
+		if (surfaces === undefined || vaults === undefined) return null;
 		const known = new Map(
 			files
 				.split("\n\n")
@@ -80,7 +83,7 @@ export function PublishShown({
 					: [pageRef(page, { kind: "page" }), pageRef(page, { kind: "console" })];
 			}
 			const file = fileOf(view);
-			if (file === undefined) return [];
+			if (file === undefined || isPrivateNote(vaults, file)) return [];
 			const [from, to] = (known.get(fileKey(file))?.[0] ?? "").split("-").map(Number);
 			const whole = fileRef(file.machine, file.path, location);
 			const lines = from && to ? fileRef(file.machine, file.path, location, { from, to }) : undefined;
@@ -116,6 +119,8 @@ export function PublishShown({
 						if (state === "hidden") return "a page kept from you";
 						return `${pageRef(page, { kind: "page" }).uri} (${state}${errors ? `, ${errors} console errors` : ""})`;
 					}
+					const file = fileOf(view);
+					if (file !== undefined && isPrivateNote(vaults, file)) return "a note kept from you";
 					// The lines selected when there are some, else the file.
 					const address = refsOf(view)[0]?.uri;
 					return address !== undefined && unsaved(view) ? `${address} (unsaved edits)` : address;
@@ -123,7 +128,7 @@ export function PublishShown({
 			),
 			refs: Object.values(arrangement.views).flatMap(refsOf),
 		};
-	}, [arrangement, surfaces, location, mode, text, files, terminals, pages]);
+	}, [arrangement, surfaces, location, mode, text, files, terminals, pages, vaults]);
 	useEffect(() => setShown(shown), [shown, setShown]);
 	// Gone from the page: nothing is in sight any more.
 	useEffect(() => () => setShown(null), [setShown]);

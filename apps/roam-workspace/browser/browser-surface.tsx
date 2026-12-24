@@ -16,6 +16,7 @@ import {
 	KeepOffIcon,
 	Menu,
 	MoreHorizIcon,
+	NeurologyIcon,
 	PublicIcon,
 	RefreshIcon,
 	ShapesIcon,
@@ -27,13 +28,17 @@ import {
 	usePageSlot,
 	VisibilityOffIcon,
 } from "@earendil-works/pi-roam/v1/web";
-import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
+import { type SidePartProps, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { AttachedRefs, withRef } from "../context/attached.ts";
 import type { RefSubject } from "../context/refs.ts";
 import { type BrowserPart, formatRef } from "../context/uri.ts";
 import type { SurfaceProps } from "../contract.web.ts";
 import { useWorkspace } from "../editor/workspace-context.ts";
+import { localDay } from "../knowledge/note-text.ts";
+import { NotesShown } from "../knowledge/notes-shown.ts";
+import { vaultsNow } from "../knowledge/vaults-now.ts";
 import { messages } from "../messages.ts";
 import styles from "./browser.module.css";
 import { Browser, type Destination, type Link, type PageId, type PageRow } from "./contract.ts";
@@ -273,6 +278,22 @@ function OnePage({
 		},
 		[attach],
 	);
+	const vaults = useSyncExternalStore(vaultsNow.subscribe, vaultsNow.all);
+	const [shownNotes] = usePageSlot(NotesShown, session);
+	// The one the notes show, else the nearest a note can be written to.
+	const writable = (vaults ?? []).filter(({ write }) => write !== undefined);
+	const notes = writable.find(({ vault }) => vault === shownNotes.vault) ?? writable[0];
+	const side = useSessionSide();
+	const clip = () =>
+		void run(async (ctx) => {
+			const { url: from, title, text } = await plain.clip({ page }, ctx);
+			const made = await notes?.write?.make(
+				{ note: { kind: "clip", url: from, title, text }, today: localDay(new Date()) },
+				ctx,
+			);
+			if (notes !== undefined && made !== undefined)
+				side?.open(FilePane, { machine: notes.machine, path: made.full });
+		});
 	const marked = useHeld(Browser, { session }, BOOKMARKS_READ);
 	const kept = marked.kind === "ready" && marked.held.data.bookmarks.some((link) => link.url === url);
 	const loading = state.kind === "loading";
@@ -352,6 +373,12 @@ function OnePage({
 										{t(words)}
 									</Menu.Item>
 								))}
+								{notes === undefined ? null : (
+									<Menu.Item data-workspace-page-clip="" onClick={clip}>
+										<NeurologyIcon />
+										{t("clipPage")}
+									</Menu.Item>
+								)}
 								<Menu.Item
 									data-workspace-page-bookmark=""
 									onClick={() =>

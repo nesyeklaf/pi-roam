@@ -4,22 +4,26 @@
 
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { useMessages, useRegistry } from "@earendil-works/pi-roam/v1/web";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { ErrorLine, useMessages, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { LanguageServices } from "../contract.web.ts";
+import { useNoteEditing } from "../knowledge/note-editing.tsx";
 import { messages } from "../messages.ts";
 import type { FileBuffer } from "./buffer.ts";
 import styles from "./editor.module.css";
 import { type FileAt, fileKey, openFiles, type Place } from "./open-files.ts";
-import { LISTENER, SERVICES, servicesOf, WORDS, WRITABLE } from "./setup.ts";
+import { LISTENER, NOTES, SERVICES, servicesOf, WORDS, WRITABLE } from "./setup.ts";
 
 /** `buffer` of `file` in an editor, read-only without `writable`. */
 export function CodeMirror({
 	file,
 	buffer,
+	session,
 	writable,
 }: {
 	readonly file: FileAt;
+	readonly session: SessionId;
 	readonly buffer: FileBuffer;
 	readonly writable: boolean;
 }) {
@@ -46,7 +50,8 @@ export function CodeMirror({
 				EditorView.scrollIntoView(Math.min(buffer.top, buffer.state.doc.length), { y: "start" }),
 			],
 		});
-		if (openFiles.current === undefined) openFiles.focus(file, buffer);
+		// The file last brought in sight, until another is worked on.
+		openFiles.focus(file, buffer);
 		const scrolled = () => {
 			buffer.top = view.lineBlockAtHeight(view.scrollDOM.scrollTop).from;
 		};
@@ -84,6 +89,10 @@ export function CodeMirror({
 			]),
 		});
 	}, [buffer, file, t]);
+	const notes = useNoteEditing(session, file, buffer);
+	useLayoutEffect(() => {
+		buffer.view?.dispatch({ effects: NOTES.reconfigure(notes.extension) });
+	}, [buffer, notes.extension]);
 	useLayoutEffect(() => {
 		buffer.view?.dispatch({ effects: SERVICES.reconfigure(servicesOf(services ?? [], file.path)) });
 	}, [buffer, file, services]);
@@ -102,7 +111,12 @@ export function CodeMirror({
 		show();
 		return openFiles.subscribe(show);
 	}, [buffer, file]);
-	return <div className={styles.code} data-workspace-code={file.path} ref={parent} />;
+	return (
+		<>
+			<ErrorLine text={notes.error} />
+			<div className={styles.code} data-workspace-code={file.path} ref={parent} />
+		</>
+	);
 }
 
 /** Selects and scrolls to `place`; false while its text isn't there (yet). */

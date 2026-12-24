@@ -45,6 +45,9 @@ export type RefSubject = Static<typeof RefSubject>;
 /** The mention a reference travels as. */
 export const RefMention = defineMentionType(workspacePlugin.id("ref"), RefSubject);
 
+/** The mention a note picked in the `@` list travels as: a reference to its file, listed in the notes' own group. */
+export const NoteMention = defineMentionType(workspacePlugin.id("note"), RefSubject);
+
 /** The longest state text: metadata, never content. */
 export const STATE_MAX = 2_000;
 

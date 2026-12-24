@@ -56,6 +56,7 @@ import type { Surface } from "../contract.web.ts";
 import { EditorCommands } from "../editor/editor-commands.tsx";
 import { fileKey, fileOf, openFiles } from "../editor/open-files.ts";
 import { type WorkspaceAround, WorkspaceContext } from "../editor/workspace-context.ts";
+import { WatchVaults } from "../knowledge/watch-vaults.tsx";
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
 import { ChatPane } from "../surfaces/chat.tsx";
@@ -123,8 +124,8 @@ function SessionWorkspaceView({
 	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
 	const composer = useRef<SessionComposerHandle>(null);
 	const around = useMemo(
-		(): WorkspaceAround => ({ composer, location, open: act.open, toChat: () => act.focus(CHAT) }),
-		[location, act],
+		(): WorkspaceAround => ({ composer, project, location, open: act.open, toChat: () => act.focus(CHAT) }),
+		[project, location, act],
 	);
 	useShown(session, side);
 	useCommand(MaximizePane, act.zoom);
@@ -167,6 +168,7 @@ function SessionWorkspaceView({
 						<EditorCommands open={act.open} session={session} />
 						<TerminalCommands focused={terminalIn(arrangement)} />
 						<WatchTerminals arrangement={arrangement} open={act.open} session={session} />
+						<WatchVaults session={session} />
 						<WatchPages open={act.open} session={session} />
 						<LayoutMenu
 							act={act}

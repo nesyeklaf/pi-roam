@@ -110,7 +110,7 @@ class OpenFiles {
 	readonly #places = new Map<string, Place & { readonly until: number }>();
 	readonly #listeners = new Set<() => void>();
 	readonly #changes = new Set<(file: FileAt) => void>();
-	/** The file whose editor was last in focus: the editor's commands act on it. */
+	/** The file whose editor was last in focus, or brought in sight since: the editor's commands act on it. */
 	current: { readonly file: FileAt; readonly buffer: FileBuffer } | undefined;
 	#version = 0;
 	#dirty: ReadonlySet<string> = new Set();

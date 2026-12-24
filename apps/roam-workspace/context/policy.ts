@@ -32,6 +32,8 @@ export type Action =
 	| { readonly kind: "free" }
 	| { readonly kind: "read"; readonly path: string }
 	| { readonly kind: "write"; readonly path: string }
+	/** Writes into the person's notes; a private folder takes nothing, whatever the rules. */
+	| { readonly kind: "note" }
 	| { readonly kind: "run"; readonly command: string }
 	| { readonly kind: "tool"; readonly tool: string }
 	/** An act on a web page; what it is exactly, and why it asks whatever the rules, only the browser knows. */
@@ -64,6 +66,8 @@ export function decide(rules: readonly PolicyRules[], action: Action): Decision 
 			if (secret !== undefined) return { kind: "ask", because: `it changes ${secret}` };
 			return allowed(rules, "write", "it changes a file");
 		}
+		case "note":
+			return allowed(rules, "write", "it writes a note");
 		case "run": {
 			const destroys = destructive(action.command);
 			if (destroys !== undefined) return { kind: "ask", because: `it looks destructive (${destroys})` };
@@ -117,6 +121,9 @@ export function destructive(command: string): string | undefined {
 /** The tool acting in the workspace's browser. */
 const BROWSER_ACT = "eysen__workspace__tools__browser_act";
 
+/** The tool writing into the notes. */
+const KNOWLEDGE_WRITE = "eysen__workspace__tools__knowledge_write";
+
 /** Pi Roam's own tools that act on the machine rather than on Pi's things, by the name they are installed under. */
 const TERMINALS = "pi__terminals__tools__";
 
@@ -141,6 +148,8 @@ export function actionOf(tool: string, args: Readonly<Record<string, unknown>>):
 			return { kind: "free" };
 		case BROWSER_ACT:
 			return { kind: "browser", what: "", always: null };
+		case KNOWLEDGE_WRITE:
+			return { kind: "note" };
 		case `${TERMINALS}open`:
 			return { kind: "run", command: text("command") };
 		case `${TERMINALS}send`:

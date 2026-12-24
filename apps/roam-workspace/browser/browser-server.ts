@@ -24,6 +24,7 @@ import { messages } from "../messages.ts";
 import { afterwards, doAct, judge } from "./act-page.ts";
 import { addressOf, told } from "./address.ts";
 import { type Browsers, type BrowsersNow, BrowsersRegistry } from "./browsers.ts";
+import { clipPage } from "./clip.ts";
 import { Browser, type PageId } from "./contract.ts";
 import type { LivePage } from "./page.ts";
 import { readPage } from "./read-page.ts";
@@ -185,6 +186,8 @@ export function serveBrowser(host: FacetHost<PiRoamPrincipal>): void {
 					const live = agent ? await forAgent(page, reached) : await reached.browsers.live(session, page);
 					return readPage(live, read);
 				},
+				clip: async ({ page }, ctx) =>
+					clipPage(await (await people(agent, reach, ctx)).browsers.live(session, page)),
 				judge: async ({ act }, ctx) => {
 					const reached = await reach("use", ctx);
 					const page = act.do === "open" ? undefined : await forAgent(act.page, reached);

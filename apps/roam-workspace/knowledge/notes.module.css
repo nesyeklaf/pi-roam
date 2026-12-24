@@ -1,0 +1,110 @@
+/* The notes view: its faces above, what the chosen one shows below. */
+.notes {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	min-inline-size: 0;
+	block-size: 100%;
+}
+
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	padding-block-end: 0;
+	min-inline-size: 0;
+}
+
+.search {
+	flex: 1 1 10rem;
+	min-inline-size: 0;
+}
+
+.body {
+	flex: 1;
+	min-block-size: 0;
+	min-inline-size: 0;
+	overflow: auto;
+	padding: 0 var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-small);
+}
+
+.rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: block;
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-small);
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.row:hover {
+	background: var(--semantic-color-background-surface);
+}
+
+.row:focus-visible {
+	outline: 2px solid var(--semantic-color-border-information);
+	outline-offset: -2px;
+}
+
+.name {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	overflow-wrap: anywhere;
+}
+
+.about {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary);
+}
+
+.faded {
+	color: var(--semantic-color-text-secondary);
+}
+
+.heading {
+	margin: var(--semantic-dimension-space-gap-small) 0 0;
+	font: inherit;
+	color: var(--semantic-color-text-secondary);
+}
+
+.graph {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	min-block-size: 200px;
+	touch-action: none;
+	--graph-line: color-mix(in srgb, var(--semantic-color-text-secondary) 45%, transparent);
+	--graph-accent: var(--semantic-color-text-link);
+}
+
+.add {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	overflow: auto;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}

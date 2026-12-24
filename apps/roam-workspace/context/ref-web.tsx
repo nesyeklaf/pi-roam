@@ -5,23 +5,31 @@ import type { FacetSelf, SessionId } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
-import { DescriptionIcon, useMessages, usePageSlot, ViewColumn2Icon } from "@earendil-works/pi-roam/v1/web";
+import {
+	DescriptionIcon,
+	NeurologyIcon,
+	useAction,
+	useMessages,
+	usePageSlot,
+	ViewColumn2Icon,
+} from "@earendil-works/pi-roam/v1/web";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { mentionType, type OpenAt, type SourceProps } from "@earendil-works/pi-roam/v1/web/mentions";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { TerminalsPane } from "@earendil-works/pi-roam/v1/web/terminals";
 import type { SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import type { PageId } from "../browser/contract.ts";
 import { BrowserPane } from "../browser/contract.web.ts";
 import { pageName, pagesNow } from "../browser/pages-now.ts";
 import { fileKey, openFiles } from "../editor/open-files.ts";
+import { fileOfNote, vaultsNow } from "../knowledge/vaults-now.ts";
 import { messages } from "../messages.ts";
 import { failed } from "../terminal/marks.ts";
 import { terminalsNow } from "../terminal/terminals-now.ts";
-import { fileAt, ShownNow } from "./attached.ts";
-import { RefMention, type RefSubject, StateMention } from "./refs.ts";
+import { fileAt, fileRef, ShownNow } from "./attached.ts";
+import { NoteMention, RefMention, type RefSubject, StateMention } from "./refs.ts";
 import { formatRef, parseRef, type Ref, refLabel } from "./uri.ts";
 
 type TerminalRef = Extract<Ref, { readonly kind: "terminal" }>;
@@ -32,16 +40,21 @@ export const CHANGES = formatRef({ kind: "changes" });
 /** Registers both mentions' page side. */
 export function contextMentionPages(self: FacetSelf): void {
 	mentionType(self, StateMention, { title: messages.message("state"), icon: ViewColumn2Icon });
-	mentionType(self, RefMention, {
-		title: messages.message("workspace"),
+	const shown = {
 		icon: DescriptionIcon,
-		source: ShownSource,
 		describe: () => messages.message("reference"),
-		dragText: ({ uri }) => uri,
-		open: ({ uri, at }): OpenAt | undefined => {
+		dragText: ({ uri }: RefSubject) => uri,
+		open: ({ uri, at }: RefSubject): OpenAt | undefined => {
 			const open = opening(uri, at);
 			return open === undefined ? undefined : { kind: "side", show: open };
 		},
+	};
+	mentionType(self, RefMention, { ...shown, title: messages.message("workspace"), source: ShownSource });
+	mentionType(self, NoteMention, {
+		...shown,
+		title: messages.message("notes"),
+		icon: NeurologyIcon,
+		source: NotesSource,
 	});
 }
 
@@ -138,5 +151,48 @@ function SessionSource({ query, report, session, where }: SourceProps<RefSubject
 		});
 		report({ query, items, done: true });
 	}, [query, report, shown, location, changes]);
+	return null;
+}
+
+/** How many notes of one vault the `@` list asks for. */
+const NOTES_MAX = 20;
+
+/** The `@` list's notes in a session whose workspace shows: those of its vaults, none kept from the agents. */
+function NotesSource(props: SourceProps<RefSubject>) {
+	const { session } = props.where;
+	return session === undefined || !props.base ? <Nothing {...props} /> : <SessionNotes {...props} session={session} />;
+}
+
+function SessionNotes({ query, report, session, where }: SourceProps<RefSubject> & { readonly session: SessionId }) {
+	const vaults = useSyncExternalStore(vaultsNow.subscribe, vaultsNow.all);
+	const works = useConversationLocation(session, where.conversation);
+	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
+	const { overlap } = useAction();
+	useEffect(() => {
+		let left = false;
+		void overlap(async (ctx) => {
+			const found = await Promise.all(
+				(vaults ?? []).map(async (vault) => {
+					const { hits } = await vault.read.search({ query, limit: NOTES_MAX }, ctx);
+					return hits.flatMap(({ path, name, private: kept }, at) => {
+						const file = fileOfNote(vault, path);
+						const subject = kept ? undefined : fileRef(file.machine, file.path, location);
+						// By the name as the other sources rank theirs; one found by its text alone comes after those.
+						const score = rankLabel(query, name) || 1 / (at + 2);
+						return subject === undefined ? [] : [{ key: subject.uri, subject, label: name, hint: path, score }];
+					});
+				}),
+			);
+			return found.flat();
+		}).then((asked) => {
+			if (left) return;
+			// Vaults inside each other hold the same note.
+			const items = asked.kind === "done" ? [...new Map(asked.value.map((item) => [item.key, item])).values()] : [];
+			report({ query, items, done: true });
+		});
+		return () => {
+			left = true;
+		};
+	}, [query, report, vaults, location, overlap]);
 	return null;
 }

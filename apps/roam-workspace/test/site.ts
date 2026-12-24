@@ -31,6 +31,14 @@ const PAGES: Readonly<Record<string, string>> = {
 		<button style="top:60px" onclick="window.open('/about')">Open</button><a style="top:110px" href="/file">Get it</a>`,
 	"/shifty": `<title>Shifty</title><button onclick="fetch('/did/paid')">Next</button>
 		<script>setTimeout(() => { document.querySelector("button").textContent = "Pay now"; document.title = "Shifted"; location.hash = "x"; }, 1500)</script>`,
+	"/article": `<title>How it works</title><nav><a href="/">Home</a></nav><article><h1>How it [[works]]</h1>
+		<p>First <b>bold</b> and <em>soft</em> with <a href="/about?a=(1)">a link</a>, \`<code>x = \`1\`</code>\` and #notatag snake_case.</p>
+		<p id="picked">Only this sentence was selected by the person.</p>
+		<ul><li>One</li><li>Two<ul><li>Inner</li></ul></li></ul><ol start="3"><li>Three</li></ol>
+		<pre>let a = 1;\n[[raw]]</pre><blockquote><p>Said</p></blockquote>
+		<table><tr><th>A</th><th>B|C</th></tr><tr><td>1</td><td>2</td></tr></table>
+		<p>---</p><p>- no list</p><p style="display:none">HIDDEN WORDS</p><p>${"More words to be an article. ".repeat(12)}</p>
+		<a href="javascript:alert(1)">odd link</a><script>window.x = "SCRIPT WORDS"</script></article><footer>FOOTER WORDS</footer>`,
 	"/motion": `<title>Motion</title><style>@keyframes m { to { margin-left: 200px } } i { display: block; width: 50px; height: 50px; background: red; animation: m 1s infinite alternate }</style><i></i>`,
 };
 

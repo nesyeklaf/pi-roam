@@ -101,3 +101,20 @@ was allowed right before it does it. Looking is free, except for pages a person 
 ## D-021 A profile per project, kept outside the repository
 2026-12-24. Accepted. Every session of a project shares sign-ins, history and bookmarks. The folder is in Pi's data directory. Anyone who
 may use this device in the project can use what is signed in there, so "Delete browsing data" is in every page's menu.
+
+## D-022 The files are the notes, the index is thrown away
+2026-12-24. Accepted. Pi keeps of a vault only where its folder is and which folders in it are private. Links, tags and text are read
+from the files into memory when somebody asks, followed by the machine's watcher, and dropped 10 minutes after the last use. So Obsidian
+and Pi can work in one folder and nothing has to be brought back in line. What a link means is taken from Obsidian's own reading
+(phase 06, Proof), not from its documentation.
+
+## D-023 Private folders hold everywhere, against Pi's tools
+2026-12-24. Accepted. Unlike the policy (D-010) they need no opt-in: naming the folder is the opt-in. The server leaves private notes out
+of every answer to an agent, the worker refuses file tools and references on them by their real path, and mentions of them are taken
+out of every request. As in D-014, a conversation with such a mention is not compacted.
+Limit: a shell runs as the user. A command naming a private folder is refused, one reading the whole vault is not recognized. The
+setting says so where it is made.
+
+## D-024 A vault is added by a person
+2026-12-24. Accepted. Whoever may read the vault reads its notes, so only a person who may use its machine adds it. Agents write notes through
+the gate like any other file, and only where the machine is open to them.

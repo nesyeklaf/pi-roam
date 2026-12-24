@@ -7,6 +7,7 @@ import { type Ctx, type PiRoamPrincipal, Request, type SessionId, until, withTic
 import { BROWSER_SKIP, callAnswer, within } from "@earendil-works/pi-roam/v1/testing";
 import { Browser, type PageAnswer, type PageId, type PageRead, type PageRow } from "../browser/contract.ts";
 import { PolicyKind } from "../contract.ts";
+import { noteFacts } from "../knowledge/note-facts.ts";
 import {
 	as,
 	asked,
@@ -65,6 +66,34 @@ describe("the workspace's browser", { skip: BROWSER_SKIP }, () => {
 		assert.equal(answer.kind, "text", JSON.stringify(answer).slice(0, 300));
 		return answer.kind === "text" ? answer.text : "";
 	};
+	it("clips a page's article as Markdown whose text makes no links or tags, or what is selected of it", async () => {
+		const session = await sessionOfScript("Done.");
+		const { page } = await opened(session, "/article");
+		const clip = () => browser(session, (b, ctx) => b.clip({ page }, ctx));
+		const { title, url, text } = await clip();
+		assert.deepEqual([title, url], ["How it works", `${web.at}/article`]);
+		const expected = [
+			"# How it \\[\\[works\\]\\]",
+			`[a link](${web.at}/about?a=%281%29)`,
+			"**bold** and *soft*",
+			"\\#notatag snake\\_case",
+			"- One\n- Two\n  - Inner",
+			"3. Three",
+			"```\nlet a = 1;\n[[raw]]\n```",
+			"> Said",
+			"| A | B\\|C |\n| --- | --- |\n| 1 | 2 |",
+			"\\- no list",
+			"odd link",
+		];
+		for (const each of expected) assert.ok(text.includes(each), `${each}\n---\n${text}`);
+		assert.doesNotMatch(text, /Home|HIDDEN|SCRIPT|FOOTER|javascript:|^---$/m);
+		const { tags, links } = noteFacts("a.md", text);
+		assert.deepEqual([tags, links], [[], []]);
+		await browser(session, (b, ctx) =>
+			b.go({ page, to: { kind: "address", text: `${web.at}/article#:~:text=x` } }, ctx),
+		);
+	});
+
 	const allow = async (rules: { browser: boolean }) =>
 		as(async (ctx) => {
 			const edit = withTicks(

@@ -1,0 +1,1215 @@
+{
+	"about": "Two vaults and what Obsidian 1.12.7 reads in them (app.metadataCache), taken on 2026-12-24.",
+	"written": {
+		"files": {
+			"Bad.md": "---\nbad: [unclosed\n---\n#t [[Alpha]]\n",
+			"Bom.md": "﻿---\r\ntags: bom\r\n---\r\n# CRLF\r\n[[Alpha]] #crlf\r\n",
+			"Delta.md": "---\ntags:\n- list\n- deep/er\ncssclasses: a\n---\n\n[[Alpha#Alpha heading#Sub]] [[Notes/Alpha]] [[/Notes/Alpha]] [[../Notes/Alpha]] [[./Gamma]] [[Projects/Gamma]] [[gamma]]\n",
+			"pic.png": "",
+			"Archive/Beta.md": "# Archived beta\n[[Alpha]] [[Two Words]]\n",
+			"Notes/Alpha.md": "---\ntitle: Alpha the first\naliases:\n  - First letter\n  - Erste\ntags: [project/app, \"#quoted\", Upper]\nrelated: \"[[Beta]]\"\ncustom-key: keep me\ndate: 2026-01-02\n---\n# Alpha heading\n\nLinks: [[Beta]] and [[Beta|the beta]] and [[beta#Second part]] and [[Beta#^block-1|blk]].\nEmbed ![[Beta]] and ![[pic.png]] and [[Missing note]].\nRelative [md link](../Archive/Beta.md) and [enc](Two%20Words.md#Head) and [angle](<Two Words.md>) and [web](https://example.org/a.md).\nAlias link [[First letter]]. Self [[#Alpha heading]] and [[Notes/Two Words]] and [[Archive/Beta]] and [[Beta.md]].\nTags #inline #nested/tag #123 #1a #with-dash_x #ünï a#notag (#paren) #trail, #a/b/ #UPPER #emoji😀 text\n`#code [[Code]]` and \\#escaped and \\[[Escaped]] <!-- #html [[Html]] --> %% #comment [[Comment]] %%\n\n```js\n[[InFence]] #fence\n```\n\n    [[Indented]] #indent\n\n| a | b |\n|---|---|\n| [[Beta\\|tab]] | #intable |\n\n- [ ] task with [[Beta]] #task\n- item ^list-id\n\nPara with id ^para-id\n\n$$\n[[Math]] #math\n$$\n\nInline $[[M2]] #m2$ end. ==high [[Beta]]== https://example.org/#frag [x](http://a.b/#tagurl) [[two words]] [[ Beta ]] [[Beta||x]] [[a\\]b]]\n[[Beta\nnewline]] \nSetext head\n===========\n## With `code` and [[Beta]] #tagged ##\n[ref link][r]\n\n[r]: Two%20Words.md\n",
+			"Notes/Beta.md": "# Beta one\n\n## Second part\n\nText ^block-1\n\nBack to [[Alpha]] #inline\n",
+			"Notes/Two Words.md": "# Head\n[[Beta]]\n",
+			"Private/Diary.md": "secret [[Alpha]] #hidden\n",
+			"Projects/Gamma.md": "---\ntags: one two, three\nalias: Solo\ntag: single\n---\n[[Beta]] #x\n"
+		},
+		"resolved": {
+			"Bad.md": {
+				"Notes/Alpha.md": 1
+			},
+			"Bom.md": {
+				"Notes/Alpha.md": 1
+			},
+			"Delta.md": {
+				"Notes/Alpha.md": 4,
+				"Projects/Gamma.md": 3
+			},
+			"Archive/Beta.md": {
+				"Notes/Alpha.md": 1,
+				"Notes/Two Words.md": 1
+			},
+			"Notes/Alpha.md": {
+				"Notes/Beta.md": 13,
+				"Archive/Beta.md": 2,
+				"Notes/Two Words.md": 4,
+				"Notes/Alpha.md": 1,
+				"pic.png": 1
+			},
+			"Notes/Beta.md": {
+				"Notes/Alpha.md": 1
+			},
+			"Notes/Two Words.md": {
+				"Notes/Beta.md": 1
+			},
+			"Private/Diary.md": {
+				"Notes/Alpha.md": 1
+			},
+			"Projects/Gamma.md": {
+				"Notes/Beta.md": 1
+			}
+		},
+		"unresolved": {
+			"Bad.md": {},
+			"Bom.md": {},
+			"Delta.md": {},
+			"Archive/Beta.md": {},
+			"Notes/Alpha.md": {
+				"Missing note": 1,
+				"First letter": 1,
+				"Comment": 1,
+				"a\\]b": 1
+			},
+			"Notes/Beta.md": {},
+			"Notes/Two Words.md": {},
+			"Private/Diary.md": {},
+			"Projects/Gamma.md": {}
+		},
+		"headings": {
+			"Projects/Gamma.md": [],
+			"Private/Diary.md": [],
+			"Notes/Two Words.md": ["1 Head"],
+			"Notes/Beta.md": ["1 Beta one", "2 Second part"],
+			"Notes/Alpha.md": ["1 Alpha heading", "2 With `code` and [[Beta]] #tagged"],
+			"Delta.md": [],
+			"Bom.md": ["1 CRLF"],
+			"Bad.md": [],
+			"Archive/Beta.md": ["1 Archived beta"]
+		},
+		"blocks": {
+			"Projects/Gamma.md": [],
+			"Private/Diary.md": [],
+			"Notes/Two Words.md": [],
+			"Notes/Beta.md": ["block-1"],
+			"Notes/Alpha.md": ["para-id", "list-id"],
+			"Delta.md": [],
+			"Bom.md": [],
+			"Bad.md": [],
+			"Archive/Beta.md": []
+		},
+		"tags": [
+			"#t",
+			"#bom",
+			"#crlf",
+			"#list",
+			"#deep/er",
+			"#deep",
+			"#project/app",
+			"#project",
+			"#quoted",
+			"#Upper",
+			"#inline",
+			"#nested/tag",
+			"#nested",
+			"#1a",
+			"#with-dash_x",
+			"#ünï",
+			"#trail",
+			"#a/b",
+			"#a",
+			"#emoji😀",
+			"#comment",
+			"#intable",
+			"#task",
+			"#tagged",
+			"#hidden",
+			"#x"
+		]
+	},
+	"generated": {
+		"files": {
+			"2026-01-02.md": "---\ntags: [1, two, 3x]\n---\np0 [[a-b]] and [m](./pic.png.md) and [[./C++.md]] ![[x.y]]\n\np1 [[a-b]] and [m](./%C3%9Cber.md) and [[./a-b.md]] ![[Index]]\n\np2 [[./a-b]] and [m](./%C3%9Cber.md) and [[pic.png.md]] ![[doc.pdf]]\n\np3 [[note two]] and [m](./%C3%9Cber.md) and [[doc.pdf.md]] ![[./a-b]]\n\np4 [[doc.pdf]] and [m](2026-01-02.md) and [[./Note.md]] ![[./note two]]\n\np5 [[C++]] and [m](./C++.md) and [[./x.y.md]] ![[note two]]\n\n",
+			"a-b.md": "---\ntags: '#c'\n---\np0 [[note two]] and [m](./%C3%9Cber.md) and [[./2026-01-02.md]] ![[a-b]]\n\np1 [[C++]] and [m](Index.md) and [[a-b.md]] ![[2026-01-02]]\n\np2 [[C++]] and [m](x.y.md) and [[C++.md]] ![[./Index]]\n\np3 [[2026-01-02]] and [m](C++.md) and [[pic.png.md]] ![[./a-b]]\n\np4 [[./2026-01-02]] and [m](C++.md) and [[a-b.md]] ![[./x.y]]\n\np5 [[pic.png]] and [m](2026-01-02.md) and [[./x.y.md]] ![[C++]]\n\n",
+			"C++.md": "---\ntags: solo\n---\np0 [[C++]] and [m](C++.md) and [[./Index.md]] ![[C++]]\n\np1 [[./Index]] and [m](C++.md) and [[2026-01-02.md]] ![[x.y]]\n\np2 [[./C++]] and [m](Index.md) and [[C++.md]] ![[C++]]\n\np3 [[note two]] and [m](./doc.pdf.md) and [[a-b.md]] ![[2026-01-02]]\n\np4 [[x.y]] and [m](./2026-01-02.md) and [[./C++.md]] ![[C++]]\n\np5 [[Note]] and [m](C++.md) and [[pic.png.md]] ![[2026-01-02]]\n\n",
+			"Index.md": "---\ntags: a b\n---\np0 [[./2026-01-02]] and [m](2026-01-02.md) and [[a-b.md]] ![[Über]]\n\np1 [[./a-b]] and [m](%C3%9Cber.md) and [[x.y.md]] ![[2026-01-02]]\n\np2 [[Index]] and [m](./C++.md) and [[x.y.md]] ![[C++]]\n\np3 [[./a-b]] and [m](./a-b.md) and [[C++.md]] ![[x.y]]\n\np4 [[2026-01-02]] and [m](pic.png.md) and [[./Note.md]] ![[Index]]\n\np5 [[2026-01-02]] and [m](x.y.md) and [[./x.y.md]] ![[Index]]\n\n",
+			"pic.png": "",
+			"Über.md": "---\ntags: a, b\n---\np0 [[./2026-01-02]] and [m](./Index.md) and [[note two.md]] ![[pic.png]]\n\np1 [[2026-01-02]] and [m](Note.md) and [[./pic.png.md]] ![[2026-01-02]]\n\np2 [[note two]] and [m](a-b.md) and [[2026-01-02.md]] ![[2026-01-02]]\n\np3 [[a-b]] and [m](Index.md) and [[doc.pdf.md]] ![[./C++]]\n\np4 [[./note two]] and [m](note%20two.md) and [[pic.png.md]] ![[2026-01-02]]\n\np5 [[A/B/2026-01-02]] and [m](C++.md) and [[note two.md]] ![[a-b]]\n\n",
+			"A/2026-01-02.md": "---\ntags: []\n---\np0 [[x.y]] and [m](C++.md) and [[./Note.md]] ![[note two]]\n\np1 [[a-b]] and [m](pic.png.md) and [[./C++.md]] ![[./a-b]]\n\np2 [[./x.y]] and [m](./%C3%9Cber.md) and [[Über.md]] ![[./x.y]]\n\np3 [[Über]] and [m](%C3%9Cber.md) and [[a-b.md]] ![[doc.pdf]]\n\np4 [[2026-01-02]] and [m](Index.md) and [[Über.md]] ![[Über]]\n\np5 [[x.y]] and [m](pic.png.md) and [[./Note.md]] ![[C++]]\n\n",
+			"A/a-b.md": "---\ntags: [a, A]\n---\np0 [[./Index]] and [m](note%20two.md) and [[C++.md]] ![[note two]]\n\np1 [[C++]] and [m](./2026-01-02.md) and [[2026-01-02.md]] ![[note two]]\n\np2 [[./a-b]] and [m](a-b.md) and [[C++.md]] ![[./Index]]\n\np3 [[a-b]] and [m](./x.y.md) and [[x.y.md]] ![[./a-b]]\n\np4 [[./note two]] and [m](./x.y.md) and [[Index.md]] ![[a-b]]\n\np5 [[x.y]] and [m](Note.md) and [[C++.md]] ![[./Index]]\n\n",
+			"A/note two.md": "---\ntags:\n  - x y\n  - ok\n  - '#hash/sub'\n---\np0 [[Index]] and [m](%C3%9Cber.md) and [[./x.y.md]] ![[doc.pdf]]\n\np1 [[Index]] and [m](./doc.pdf.md) and [[C++.md]] ![[Über]]\n\np2 [[Über]] and [m](2026-01-02.md) and [[Index.md]] ![[Über]]\n\np3 [[C++]] and [m](./Index.md) and [[2026-01-02.md]] ![[x.y]]\n\np4 [[./note two]] and [m](./Index.md) and [[x.y.md]] ![[a-b]]\n\np5 [[Note]] and [m](%C3%9Cber.md) and [[2026-01-02.md]] ![[./note two]]\n\n",
+			"A/pic.png": "",
+			"A/Über.md": "---\ntag: t1\n---\np0 [[a-b]] and [m](a-b.md) and [[./x.y.md]] ![[./2026-01-02]]\n\np1 [[C++]] and [m](./C++.md) and [[Über.md]] ![[./Index]]\n\np2 [[x.y]] and [m](C++.md) and [[a-b.md]] ![[note two]]\n\np3 [[Über]] and [m](note%20two.md) and [[./Index.md]] ![[C++]]\n\np4 [[a-b]] and [m](Index.md) and [[Über.md]] ![[x.y]]\n\np5 [[./Über]] and [m](a-b.md) and [[./C++.md]] ![[pic.png]]\n\n",
+			"D/2026-01-02.md": "---\n\ntext\n\n---\np0 [[D/A/x.y]] and [m](C++.md) and [[a-b.md]] ![[./x.y]]\n\np1 [[./a-b]] and [m](./a-b.md) and [[./pic.png.md]] ![[./Index]]\n\np2 [[./2026-01-02]] and [m](./a-b.md) and [[2026-01-02.md]] ![[Index]]\n\np3 [[./Über]] and [m](2026-01-02.md) and [[pic.png.md]] ![[doc.pdf]]\n\np4 [[./x.y]] and [m](note%20two.md) and [[note two.md]] ![[2026-01-02]]\n\np5 [[a-b]] and [m](x.y.md) and [[C++.md]] ![[a-b]]\n\n",
+			"D/a-b.md": "---\n\ntext\n\n---\np0 [[Index]] and [m](a-b.md) and [[C++.md]] ![[./a-b]]\n\np1 [[./a-b]] and [m](2026-01-02.md) and [[pic.png.md]] ![[Index]]\n\np2 [[note two]] and [m](note%20two.md) and [[x.y.md]] ![[Index]]\n\np3 [[x.y]] and [m](C++.md) and [[Index.md]] ![[./note two]]\n\np4 [[./x.y]] and [m](2026-01-02.md) and [[a-b.md]] ![[Index]]\n\np5 [[C++]] and [m](Index.md) and [[Index.md]] ![[a-b]]\n\n",
+			"D/C++.md": "---\n\ntext\n\n---\np0 [[./note two]] and [m](Index.md) and [[x.y.md]] ![[pic.png]]\n\np1 [[a-b]] and [m](Index.md) and [[./a-b.md]] ![[./doc.pdf]]\n\np2 [[a-b]] and [m](a-b.md) and [[./a-b.md]] ![[x.y]]\n\np3 [[./Note]] and [m](Index.md) and [[./doc.pdf.md]] ![[a-b]]\n\np4 [[./Über]] and [m](./note%20two.md) and [[./C++.md]] ![[Index]]\n\np5 [[x.y]] and [m](./a-b.md) and [[2026-01-02.md]] ![[2026-01-02]]\n\n",
+			"D/doc.pdf": "",
+			"D/Index.md": "---\nurl: http://x/#frag\ntags: ok2\n---\np0 [[x.y]] and [m](2026-01-02.md) and [[./Index.md]] ![[note two]]\n\np1 [[2026-01-02]] and [m](a/note%20two.md) and [[Note.md]] ![[Note]]\n\np2 [[doc.pdf]] and [m](./%C3%9Cber.md) and [[./note two.md]] ![[x.y]]\n\np3 [[note two]] and [m](./x.y.md) and [[x.y.md]] ![[C++]]\n\np4 [[Two Words/x.y]] and [m](2026-01-02.md) and [[./a-b.md]] ![[a-b]]\n\np5 [[Note]] and [m](a-b.md) and [[./a-b.md]] ![[a-b]]\n\n",
+			"D/note two.md": "---\ntags: true\n---\np0 [[x.y]] and [m](a-b.md) and [[Index.md]] ![[pic.png]]\n\np1 [[./pic.png]] and [m](a-b.md) and [[a-b.md]] ![[2026-01-02]]\n\np2 [[note two]] and [m](C++.md) and [[C++.md]] ![[Über]]\n\np3 [[note two]] and [m](note%20two.md) and [[a-b.md]] ![[x.y]]\n\np4 [[C++]] and [m](a-b.md) and [[./2026-01-02.md]] ![[./C++]]\n\np5 [[2026-01-02]] and [m](2026-01-02.md) and [[note two.md]] ![[a-b]]\n\n",
+			"D/x.y.md": "---\ntags: a/b/c\n---\np0 [[./Über]] and [m](./Index.md) and [[./Index.md]] ![[Index]]\n\np1 [[Index]] and [m](2026-01-02.md) and [[./C++.md]] ![[Über]]\n\np2 [[a-b]] and [m](%C3%9Cber.md) and [[C++.md]] ![[Index]]\n\np3 [[note two]] and [m](%C3%9Cber.md) and [[C++.md]] ![[note two]]\n\np4 [[note two]] and [m](%C3%9Cber.md) and [[./note two.md]] ![[2026-01-02]]\n\np5 [[2026-01-02]] and [m](2026-01-02.md) and [[note two.md]] ![[./Index]]\n\n",
+			"D/Über.md": "---\nTAGS: up\nTags: mid\n---\np0 [[Index]] and [m](./2026-01-02.md) and [[Index.md]] ![[x.y]]\n\np1 [[./C++]] and [m](A/B/2026-01-02.md) and [[Note.md]] ![[./a-b]]\n\np2 [[a-b]] and [m](pic.png.md) and [[x.y.md]] ![[./x.y]]\n\np3 [[Index]] and [m](2026-01-02.md) and [[./Index.md]] ![[2026-01-02]]\n\np4 [[2026-01-02]] and [m](x.y.md) and [[x.y.md]] ![[x.y]]\n\np5 [[./note two]] and [m](C++.md) and [[./Index.md]] ![[note two]]\n\n",
+			"odd/crlf.md": "Setext one\r\n===\r\n\r\nSetext two\r\n---\r\n\r\n> quote [[Note]] #q\r\n> #q2",
+			"odd/o00.md": "Setext one\n===\n",
+			"odd/o01.md": "Setext two\n---\n",
+			"odd/o02.md": "> quote [[Note]] #q\n> #q2\n",
+			"odd/o03.md": ">#q3\n",
+			"odd/o04.md": "> [!note] call [[Index]] #call\n",
+			"odd/o05.md": "[^1] foot ^[inline [[Note]] #foot]\n\n[^1]: def [[Index]] #fdef\n",
+			"odd/o06.md": "``x ` [[Note]] #dbl`` #after\n",
+			"odd/o07.md": "**[[Note]]** *#em* **#strong** ==#mark== _#under_\n",
+			"odd/o08.md": "![[pic.png|100]] ![[pic.png|100x20]] ![alt](pic.png) ![a](../pic.png)\n",
+			"odd/o09.md": "[[Index|b|c]] [[Index#]] [[Index#^]]\n",
+			"odd/o10.md": "[[note%20two]] [x](Note) [x](Note \"title\") [x](<Note.md> 'ti') [x](note%20two)\n",
+			"odd/o11.md": "w[[Note]]w x#nota (#par) [#br] \"#quote\" '#q' ,#comma .#dot -#dash /#slash\n",
+			"odd/o12.md": "#tag. #tag2: #tag3; #tag4! #tag5? #t6#t7 #t8/ ##t9 # t10 #- #_ #/x #a//b\n",
+			"odd/o13.md": "<b>#html [[Note]]</b> <span class=\"#no\">[[Index]]</span>\n",
+			"odd/o14.md": "<div>\n[[Note]] #indiv\n</div>\n",
+			"odd/o15.md": "<div>\n\n[[Note]] #indiv2\n\n</div>\n",
+			"odd/o16.md": "$5 and $6 [[Note]] #money\n",
+			"odd/o17.md": "$$x$$ [[Note]] #dd\n",
+			"odd/o18.md": "a $x$ [[Index]] #sd $y [[Note]]$ #sd2 $ z [[Note]] $\n",
+			"odd/o19.md": "- a\n\n      [[Note]] #liCode\n- b\n    - [[Index]] #sub ^sub-id\n",
+			"odd/o20.md": "1. [[Note]] #ol\n   #olc\n",
+			"odd/o21.md": "| #h | [[Note]] |\n|--|--|\n| [[Index|cut]] | #cell |\n",
+			"odd/o22.md": "%%\n[[Note]] #block\n%%\n",
+			"odd/o23.md": "~~[[Note]]~~ ~~#st~~\n",
+			"odd/o24.md": "***\n[[Note]]\n***\n",
+			"odd/o25.md": "```dataview\n[[Note]] #dv\n\n",
+			"odd/o26.md": "Line ends  \n#next [[Note]]\\\n#next2\n",
+			"odd/o27.md": "[[Note]] ^b1\n\n^b2\n\ntext\n^b3\n",
+			"odd/o28.md": "[a [[Note]] b](Index.md) [[[Note]]] [[Note]]] [ [Note]] [[ ]] [[]]\n",
+			"odd/o29.md": "http://x.y/#a <http://x.y/#b> www.x.y/#c [[Note]]\n",
+			"odd/o30.md": "# #tagtitle\n## [[Index]]\n### a # b\n#### c ####\n####### seven\n#nospace\n",
+			"odd/o31.md": "[ref]: Note.md\n[t][ref] [ref]\n",
+			"odd/o32.md": "&amp;#ent \\#esc \\\\#esc2 \\[[Note]] [\\[Note]]\n",
+			"odd/o33.md": "[obs](obsidian://open?vault=x) [m](mailto:a@b) [f](file:///c:/x.md) [w](workspace://file/a.ts) [h](#Head) [[#Head]]\n",
+			"odd/o34.md": "[x](Note.md#a%20b) [x](./Note.md) [x](/Note.md) [x](A/B/) [x](.)\n",
+			"odd/o35.md": "```\n[[Note]]\n~~~\n```\n[[Index]] #afterfence\n",
+			"odd/o36.md": "\t[[Note]] #tabcode\n",
+			"odd/o37.md": "text\n\t[[Note]] #lazy\n",
+			"odd/o38.md": "- [x] done #d1\n- [-] c [[Note]] #d2\n",
+			"odd/o39.md": "Émoji #日本語 #Привет #a·b #a—b #a…b #a’b #a|b #a%b #a*b\n",
+			"odd/o40.md": "[[Note\\|alias]] [[Note\\]] [[A\\B/Note]]\n",
+			"Two Words/a-b.md": "---\n\ntext\n\n---\np0 [[x.y]] and [m](2026-01-02.md) and [[./Über.md]] ![[Über]]\n\np1 [[./2026-01-02]] and [m](x.y.md) and [[./2026-01-02.md]] ![[a-b]]\n\np2 [[./pic.png]] and [m](a-b.md) and [[Index.md]] ![[./x.y]]\n\np3 [[x.y]] and [m](C++.md) and [[C++.md]] ![[a-b]]\n\np4 [[a-b]] and [m](%C3%9Cber.md) and [[./x.y.md]] ![[./note two]]\n\np5 [[2026-01-02]] and [m](./x.y.md) and [[./Index.md]] ![[./2026-01-02]]\n\n",
+			"Two Words/Index.md": "---\n\ntext\n\n---\np0 [[C++]] and [m](note%20two.md) and [[./C++.md]] ![[2026-01-02]]\n\np1 [[./a-b]] and [m](a-b.md) and [[C++.md]] ![[a-b]]\n\np2 [[./a-b]] and [m](%C3%9Cber.md) and [[./C++.md]] ![[./a-b]]\n\np3 [[./a-b]] and [m](./C++.md) and [[./doc.pdf.md]] ![[./a-b]]\n\np4 [[./Index]] and [m](./C++.md) and [[./x.y.md]] ![[./note two]]\n\np5 [[Index]] and [m](C++.md) and [[note two.md]] ![[x.y]]\n\n",
+			"Two Words/Note.md": "---\n\ntext\n\n---\np0 [[./x.y]] and [m](a-b.md) and [[2026-01-02.md]] ![[Über]]\n\np1 [[note two]] and [m](Index.md) and [[Index.md]] ![[./doc.pdf]]\n\np2 [[2026-01-02]] and [m](a-b.md) and [[./C++.md]] ![[./note two]]\n\np3 [[a-b]] and [m](a-b.md) and [[./C++.md]] ![[./2026-01-02]]\n\np4 [[note two]] and [m](./a-b.md) and [[./2026-01-02.md]] ![[a-b]]\n\np5 [[./note two]] and [m](./a-b.md) and [[x.y.md]] ![[C++]]\n\n",
+			"Two Words/x.y.md": "---\n\ntext\n\n---\np0 [[./2026-01-02]] and [m](Index.md) and [[pic.png.md]] ![[note two]]\n\np1 [[a-b]] and [m](C++.md) and [[C++.md]] ![[./2026-01-02]]\n\np2 [[2026-01-02]] and [m](2026-01-02.md) and [[./x.y.md]] ![[./Note]]\n\np3 [[C++]] and [m](./C++.md) and [[Über.md]] ![[C++]]\n\np4 [[./x.y]] and [m](C++.md) and [[doc.pdf.md]] ![[C++]]\n\np5 [[./pic.png]] and [m](doc.pdf.md) and [[./C++.md]] ![[note two]]\n\n",
+			"A/B/2026-01-02.md": "---\nx: [[Note]]\n---\np0 [[x.y]] and [m](pic.png.md) and [[./a-b.md]] ![[./C++]]\n\np1 [[Über]] and [m](C++.md) and [[./C++.md]] ![[note two]]\n\np2 [[x.y]] and [m](note%20two.md) and [[C++.md]] ![[./C++]]\n\np3 [[./C++]] and [m](x.y.md) and [[./pic.png.md]] ![[./x.y]]\n\np4 [[./x.y]] and [m](x.y.md) and [[x.y.md]] ![[a-b]]\n\np5 [[x.y]] and [m](2026-01-02.md) and [[Note.md]] ![[x.y]]\n\n",
+			"A/B/a-b.md": "---\nup: '[[Note]]'\nlist:\n  - '[[Index|x]]'\n  - 'text [[Note]] more'\nnest:\n  in: '[[Note]]'\n---\np0 [[./note two]] and [m](./C++.md) and [[2026-01-02.md]] ![[Über]]\n\np1 [[a-b]] and [m](Index.md) and [[a-b.md]] ![[x.y]]\n\np2 [[x.y]] and [m](a-b.md) and [[Index.md]] ![[2026-01-02]]\n\np3 [[C++]] and [m](./%C3%9Cber.md) and [[Über.md]] ![[x.y]]\n\np4 [[./doc.pdf]] and [m](./note%20two.md) and [[a-b.md]] ![[Index]]\n\np5 [[2026-01-02]] and [m](C++.md) and [[./Über.md]] ![[./a-b]]\n\n",
+			"A/B/C++.md": "---\na: &a [1]\nb: *a\ntags: anch\n---\np0 [[2026-01-02]] and [m](%C3%9Cber.md) and [[./C++.md]] ![[./C++]]\n\np1 [[doc.pdf]] and [m](./2026-01-02.md) and [[x.y.md]] ![[a-b]]\n\np2 [[Über]] and [m](note%20two.md) and [[./Über.md]] ![[note two]]\n\np3 [[2026-01-02]] and [m](note%20two.md) and [[./note two.md]] ![[note two]]\n\np4 [[note two]] and [m](a-b.md) and [[./pic.png.md]] ![[a-b]]\n\np5 [[./2026-01-02]] and [m](./C++.md) and [[C++.md]] ![[a-b]]\n\n",
+			"A/B/Index.md": "---\naliases: [one, 2]\n---\np0 [[./a-b]] and [m](./a-b.md) and [[note two.md]] ![[./note two]]\n\np1 [[x.y]] and [m](./note%20two.md) and [[D/a-b.md]] ![[doc.pdf]]\n\np2 [[x.y]] and [m](x.y.md) and [[a-b.md]] ![[./a-b]]\n\np3 [[2026-01-02]] and [m](./2026-01-02.md) and [[x.y.md]] ![[./C++]]\n\np4 [[Index]] and [m](C++.md) and [[a-b.md]] ![[./2026-01-02]]\n\np5 [[./a-b]] and [m](x.y.md) and [[2026-01-02.md]] ![[./a-b]]\n\n",
+			"A/B/note two.md": "---\ntags:\n---\np0 [[C++]] and [m](./note%20two.md) and [[x.y.md]] ![[Index]]\n\np1 [[2026-01-02]] and [m](./a-b.md) and [[./pic.png.md]] ![[note two]]\n\np2 [[a-b]] and [m](C++.md) and [[Über.md]] ![[./note two]]\n\np3 [[Note]] and [m](x.y.md) and [[./a-b.md]] ![[./x.y]]\n\np4 [[x.y]] and [m](Index.md) and [[C++.md]] ![[C++]]\n\np5 [[./Note]] and [m](./C++.md) and [[a-b.md]] ![[a-b]]\n\n",
+			"A/B/x.y.md": "---\naliases: one\n---\np0 [[2026-01-02]] and [m](x.y.md) and [[a-b.md]] ![[2026-01-02]]\n\np1 [[./x.y]] and [m](a-b.md) and [[C++.md]] ![[Note]]\n\np2 [[a-b]] and [m](a-b.md) and [[./Note.md]] ![[x.y]]\n\np3 [[./a-b]] and [m](x.y.md) and [[./x.y.md]] ![[note two]]\n\np4 [[./a-b]] and [m](2026-01-02.md) and [[Über.md]] ![[note two]]\n\np5 [[x.y]] and [m](./C++.md) and [[a-b.md]] ![[a-b]]\n\n",
+			"D/A/a-b.md": "---\n\ntext\n\n---\np0 [[./C++]] and [m](x.y.md) and [[Über.md]] ![[./note two]]\n\np1 [[./C++]] and [m](./2026-01-02.md) and [[Note.md]] ![[a-b]]\n\np2 [[./C++]] and [m](./C++.md) and [[x.y.md]] ![[pic.png]]\n\np3 [[note two]] and [m](./2026-01-02.md) and [[2026-01-02.md]] ![[C++]]\n\np4 [[C++]] and [m](x.y.md) and [[2026-01-02.md]] ![[doc.pdf]]\n\np5 [[Note]] and [m](./2026-01-02.md) and [[./x.y.md]] ![[doc.pdf]]\n\n",
+			"D/A/C++.md": "---\n\ntext\n\n---\np0 [[a-b]] and [m](./x.y.md) and [[./x.y.md]] ![[a-b]]\n\np1 [[./Über]] and [m](a-b.md) and [[./Index.md]] ![[./C++]]\n\np2 [[./Note]] and [m](./%C3%9Cber.md) and [[note two.md]] ![[a-b]]\n\np3 [[./C++]] and [m](note%20two.md) and [[./x.y.md]] ![[a-b]]\n\np4 [[a-b]] and [m](x.y.md) and [[Über.md]] ![[C++]]\n\np5 [[a-b]] and [m](Index.md) and [[a-b.md]] ![[./x.y]]\n\n",
+			"D/A/Note.md": "---\n\ntext\n\n---\np0 [[x.y]] and [m](a-b.md) and [[./C++.md]] ![[./Über]]\n\np1 [[x.y]] and [m](Index.md) and [[pic.png.md]] ![[./pic.png]]\n\np2 [[C++]] and [m](a-b.md) and [[./Über.md]] ![[C++]]\n\np3 [[./a-b]] and [m](./a-b.md) and [[C++.md]] ![[./note two]]\n\np4 [[x.y]] and [m](a-b.md) and [[note two.md]] ![[pic.png]]\n\np5 [[2026-01-02]] and [m](2026-01-02.md) and [[./note two.md]] ![[./a-b]]\n\n",
+			"D/A/x.y.md": "---\n\ntext\n\n---\np0 [[./C++]] and [m](2026-01-02.md) and [[pic.png.md]] ![[doc.pdf]]\n\np1 [[2026-01-02]] and [m](pic.png.md) and [[./C++.md]] ![[2026-01-02]]\n\np2 [[a-b]] and [m](%C3%9Cber.md) and [[C++.md]] ![[Über]]\n\np3 [[Über]] and [m](%C3%9Cber.md) and [[./2026-01-02.md]] ![[./a-b]]\n\np4 [[./a-b]] and [m](C++.md) and [[a-b.md]] ![[note two]]\n\np5 [[Index]] and [m](./Index.md) and [[./a-b.md]] ![[x.y]]\n\n",
+			"E/a/2026-01-02.md": "---\n\ntext\n\n---\np0 [[Index]] and [m](note%20two.md) and [[note two.md]] ![[C++]]\n\np1 [[C++]] and [m](C++.md) and [[2026-01-02.md]] ![[pic.png]]\n\np2 [[note two]] and [m](x.y.md) and [[pic.png.md]] ![[./Note]]\n\np3 [[2026-01-02]] and [m](./x.y.md) and [[a-b.md]] ![[a-b]]\n\np4 [[pic.png]] and [m](Index.md) and [[2026-01-02.md]] ![[./C++]]\n\np5 [[C++]] and [m](C++.md) and [[./a-b.md]] ![[./a-b]]\n\n",
+			"E/a/a-b.md": "---\n\ntext\n\n---\np0 [[Über]] and [m](./a-b.md) and [[./2026-01-02.md]] ![[Note]]\n\np1 [[./pic.png]] and [m](Index.md) and [[./x.y.md]] ![[x.y]]\n\np2 [[Index]] and [m](pic.png.md) and [[Über.md]] ![[note two]]\n\np3 [[x.y]] and [m](./2026-01-02.md) and [[note two.md]] ![[./2026-01-02]]\n\np4 [[C++]] and [m](a-b.md) and [[C++.md]] ![[Über]]\n\np5 [[Index]] and [m](./note%20two.md) and [[./Index.md]] ![[note two]]\n\n",
+			"E/a/C++.md": "---\n\ntext\n\n---\np0 [[a-b]] and [m](Note.md) and [[doc.pdf.md]] ![[note two]]\n\np1 [[pic.png]] and [m](./2026-01-02.md) and [[./Note.md]] ![[2026-01-02]]\n\np2 [[2026-01-02]] and [m](note%20two.md) and [[C++.md]] ![[doc.pdf]]\n\np3 [[pic.png]] and [m](C++.md) and [[a-b.md]] ![[x.y]]\n\np4 [[note two]] and [m](2026-01-02.md) and [[C++.md]] ![[x.y]]\n\np5 [[./2026-01-02]] and [m](a-b.md) and [[2026-01-02.md]] ![[./C++]]\n\n",
+			"E/a/note two.md": "---\n\ntext\n\n---\np0 [[./x.y]] and [m](2026-01-02.md) and [[2026-01-02.md]] ![[./Index]]\n\np1 [[2026-01-02]] and [m](./C++.md) and [[./a-b.md]] ![[./2026-01-02]]\n\np2 [[x.y]] and [m](./a-b.md) and [[Index.md]] ![[x.y]]\n\np3 [[./C++]] and [m](x.y.md) and [[./a-b.md]] ![[2026-01-02]]\n\np4 [[Index]] and [m](2026-01-02.md) and [[Über.md]] ![[x.y]]\n\np5 [[C++]] and [m](Note.md) and [[a-b.md]] ![[x.y]]\n\n",
+			"E/a/x.y.md": "---\n\ntext\n\n---\np0 [[./note two]] and [m](./Note.md) and [[a-b.md]] ![[C++]]\n\np1 [[x.y]] and [m](a-b.md) and [[./Über.md]] ![[2026-01-02]]\n\np2 [[a-b]] and [m](a-b.md) and [[C++.md]] ![[doc.pdf]]\n\np3 [[x.y]] and [m](pic.png.md) and [[pic.png.md]] ![[a-b]]\n\np4 [[x.y]] and [m](note%20two.md) and [[note two.md]] ![[C++]]\n\np5 [[./Index]] and [m](a-b.md) and [[x.y.md]] ![[pic.png]]\n\n",
+			"E/a/Über.md": "---\n\ntext\n\n---\np0 [[Note]] and [m](%C3%9Cber.md) and [[C++.md]] ![[Über]]\n\np1 [[2026-01-02]] and [m](2026-01-02.md) and [[x.y.md]] ![[note two]]\n\np2 [[Note]] and [m](C++.md) and [[Über.md]] ![[a-b]]\n\np3 [[./x.y]] and [m](x.y.md) and [[Index.md]] ![[./x.y]]\n\np4 [[Index]] and [m](./x.y.md) and [[Note.md]] ![[Über]]\n\np5 [[x.y]] and [m](./%C3%9Cber.md) and [[x.y.md]] ![[C++]]\n\n",
+			"A/B/C/2026-01-02.md": "---\nplain\n---\np0 [[Note]] and [m](./x.y.md) and [[./2026-01-02.md]] ![[./Index]]\n\np1 [[Note]] and [m](pic.png.md) and [[C++.md]] ![[pic.png]]\n\np2 [[./C++]] and [m](doc.pdf.md) and [[doc.pdf.md]] ![[Note]]\n\np3 [[doc.pdf]] and [m](note%20two.md) and [[C++.md]] ![[Note]]\n\np4 [[note two]] and [m](./a-b.md) and [[Über.md]] ![[Index]]\n\np5 [[x.y]] and [m](./a-b.md) and [[a-b.md]] ![[note two]]\n\n",
+			"A/B/C/a-b.md": "---\n- list\n---\np0 [[x.y]] and [m](./%C3%9Cber.md) and [[C++.md]] ![[./C++]]\n\np1 [[2026-01-02]] and [m](a-b.md) and [[C++.md]] ![[./x.y]]\n\np2 [[2026-01-02]] and [m](./%C3%9Cber.md) and [[a-b.md]] ![[./C++]]\n\np3 [[Über]] and [m](./x.y.md) and [[a-b.md]] ![[Index]]\n\np4 [[Über]] and [m](a-b.md) and [[x.y.md]] ![[a-b]]\n\np5 [[a-b]] and [m](a-b.md) and [[x.y.md]] ![[2026-01-02]]\n\n",
+			"A/B/C/C++.md": "---\ntags: {a: b}\n---\np0 [[Über]] and [m](./x.y.md) and [[Über.md]] ![[note two]]\n\np1 [[./2026-01-02]] and [m](pic.png.md) and [[Über.md]] ![[2026-01-02]]\n\np2 [[./2026-01-02]] and [m](a-b.md) and [[./x.y.md]] ![[x.y]]\n\np3 [[Über]] and [m](doc.pdf.md) and [[Über.md]] ![[./C++]]\n\np4 [[2026-01-02]] and [m](./2026-01-02.md) and [[./2026-01-02.md]] ![[./x.y]]\n\np5 [[./2026-01-02]] and [m](./2026-01-02.md) and [[./x.y.md]] ![[./a-b]]\n\n",
+			"A/B/C/x.y.md": "---\ntags: dup\ntags: dup2\n---\np0 [[./a-b]] and [m](a-b.md) and [[Über.md]] ![[./Über]]\n\np1 [[./x.y]] and [m](Note.md) and [[./Note.md]] ![[Über]]\n\np2 [[pic.png]] and [m](%C3%9Cber.md) and [[x.y.md]] ![[D/a-b]]\n\np3 [[./note two]] and [m](./x.y.md) and [[pic.png.md]] ![[2026-01-02]]\n\np4 [[a-b]] and [m](C++.md) and [[a-b.md]] ![[x.y]]\n\np5 [[Index]] and [m](a-b.md) and [[x.y.md]] ![[x.y]]\n\n"
+		},
+		"resolved": {
+			"2026-01-02.md": {
+				"a-b.md": 5,
+				"C++.md": 3,
+				"Über.md": 3,
+				"A/note two.md": 3,
+				"D/doc.pdf": 2,
+				"2026-01-02.md": 1,
+				"D/A/Note.md": 1,
+				"D/x.y.md": 2,
+				"Index.md": 1
+			},
+			"a-b.md": {
+				"A/note two.md": 1,
+				"Über.md": 1,
+				"2026-01-02.md": 5,
+				"C++.md": 6,
+				"Index.md": 2,
+				"a-b.md": 4,
+				"D/x.y.md": 3,
+				"pic.png": 1
+			},
+			"C++.md": {
+				"C++.md": 10,
+				"Index.md": 3,
+				"2026-01-02.md": 4,
+				"A/note two.md": 1,
+				"a-b.md": 1,
+				"D/x.y.md": 2,
+				"D/A/Note.md": 1
+			},
+			"Index.md": {
+				"2026-01-02.md": 5,
+				"a-b.md": 4,
+				"Über.md": 2,
+				"D/x.y.md": 5,
+				"Index.md": 3,
+				"C++.md": 3,
+				"D/A/Note.md": 1
+			},
+			"Über.md": {
+				"2026-01-02.md": 6,
+				"Index.md": 2,
+				"A/note two.md": 5,
+				"D/A/Note.md": 1,
+				"a-b.md": 3,
+				"A/B/2026-01-02.md": 1,
+				"C++.md": 2,
+				"pic.png": 1
+			},
+			"A/2026-01-02.md": {
+				"A/B/x.y.md": 2,
+				"C++.md": 2,
+				"D/A/Note.md": 2,
+				"a-b.md": 2,
+				"D/A/C++.md": 1,
+				"D/A/x.y.md": 2,
+				"A/Über.md": 1,
+				"Über.md": 5,
+				"2026-01-02.md": 1,
+				"Index.md": 1,
+				"A/note two.md": 1,
+				"A/a-b.md": 1,
+				"D/doc.pdf": 1
+			},
+			"A/a-b.md": {
+				"A/note two.md": 4,
+				"C++.md": 4,
+				"A/2026-01-02.md": 1,
+				"2026-01-02.md": 1,
+				"A/a-b.md": 2,
+				"a-b.md": 3,
+				"D/A/x.y.md": 2,
+				"A/B/x.y.md": 2,
+				"Index.md": 1,
+				"D/A/Note.md": 1
+			},
+			"A/note two.md": {
+				"Index.md": 3,
+				"Über.md": 5,
+				"D/A/x.y.md": 1,
+				"C++.md": 2,
+				"2026-01-02.md": 3,
+				"A/note two.md": 2,
+				"A/B/x.y.md": 2,
+				"D/A/Note.md": 1,
+				"D/doc.pdf": 1,
+				"a-b.md": 1
+			},
+			"A/Über.md": {
+				"a-b.md": 5,
+				"D/A/x.y.md": 1,
+				"C++.md": 3,
+				"D/A/C++.md": 2,
+				"Über.md": 3,
+				"A/B/x.y.md": 2,
+				"A/note two.md": 2,
+				"Index.md": 1,
+				"A/Über.md": 1,
+				"A/2026-01-02.md": 1,
+				"pic.png": 1
+			},
+			"D/2026-01-02.md": {
+				"D/A/x.y.md": 1,
+				"C++.md": 2,
+				"a-b.md": 3,
+				"D/a-b.md": 3,
+				"D/2026-01-02.md": 1,
+				"2026-01-02.md": 3,
+				"D/Über.md": 1,
+				"D/x.y.md": 3,
+				"D/note two.md": 2,
+				"D/Index.md": 1,
+				"Index.md": 1,
+				"D/doc.pdf": 1
+			},
+			"D/a-b.md": {
+				"Index.md": 7,
+				"a-b.md": 3,
+				"C++.md": 3,
+				"D/a-b.md": 2,
+				"2026-01-02.md": 2,
+				"D/note two.md": 3,
+				"D/x.y.md": 3
+			},
+			"D/C++.md": {
+				"D/note two.md": 2,
+				"Index.md": 4,
+				"D/x.y.md": 3,
+				"a-b.md": 4,
+				"D/a-b.md": 3,
+				"D/Über.md": 1,
+				"D/C++.md": 1,
+				"2026-01-02.md": 2,
+				"pic.png": 1,
+				"D/doc.pdf": 1
+			},
+			"D/Index.md": {
+				"D/x.y.md": 4,
+				"2026-01-02.md": 3,
+				"D/Index.md": 1,
+				"A/note two.md": 1,
+				"D/A/Note.md": 3,
+				"D/doc.pdf": 1,
+				"D/Über.md": 1,
+				"D/note two.md": 3,
+				"Two Words/x.y.md": 1,
+				"D/a-b.md": 2,
+				"a-b.md": 3,
+				"C++.md": 1
+			},
+			"D/note two.md": {
+				"D/x.y.md": 2,
+				"a-b.md": 6,
+				"Index.md": 1,
+				"D/note two.md": 4,
+				"C++.md": 3,
+				"D/2026-01-02.md": 1,
+				"2026-01-02.md": 3,
+				"pic.png": 1,
+				"Über.md": 1,
+				"D/C++.md": 1
+			},
+			"D/x.y.md": {
+				"D/Über.md": 1,
+				"D/Index.md": 3,
+				"Index.md": 3,
+				"2026-01-02.md": 4,
+				"D/C++.md": 1,
+				"a-b.md": 1,
+				"Über.md": 4,
+				"C++.md": 2,
+				"D/note two.md": 5
+			},
+			"D/Über.md": {
+				"Index.md": 3,
+				"D/2026-01-02.md": 1,
+				"D/C++.md": 1,
+				"A/B/2026-01-02.md": 1,
+				"D/A/Note.md": 1,
+				"a-b.md": 1,
+				"D/x.y.md": 6,
+				"2026-01-02.md": 3,
+				"D/Index.md": 2,
+				"D/note two.md": 2,
+				"C++.md": 1,
+				"D/a-b.md": 1
+			},
+			"odd/crlf.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o00.md": {},
+			"odd/o01.md": {},
+			"odd/o02.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o03.md": {},
+			"odd/o04.md": {
+				"Index.md": 1
+			},
+			"odd/o05.md": {
+				"Index.md": 1,
+				"D/A/Note.md": 1
+			},
+			"odd/o06.md": {},
+			"odd/o07.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o08.md": {
+				"pic.png": 4
+			},
+			"odd/o09.md": {
+				"Index.md": 3
+			},
+			"odd/o10.md": {
+				"D/A/Note.md": 3,
+				"A/note two.md": 1
+			},
+			"odd/o11.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o12.md": {},
+			"odd/o13.md": {
+				"D/A/Note.md": 1,
+				"Index.md": 1
+			},
+			"odd/o14.md": {},
+			"odd/o15.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o16.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o17.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o18.md": {
+				"Index.md": 1,
+				"D/A/Note.md": 1
+			},
+			"odd/o19.md": {
+				"Index.md": 1
+			},
+			"odd/o20.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o21.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o22.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o23.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o24.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o25.md": {},
+			"odd/o26.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o27.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o28.md": {
+				"Index.md": 1,
+				"D/A/Note.md": 2,
+				"odd/o28.md": 1
+			},
+			"odd/o29.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o30.md": {
+				"Index.md": 1
+			},
+			"odd/o31.md": {},
+			"odd/o32.md": {},
+			"odd/o33.md": {
+				"odd/o33.md": 2
+			},
+			"odd/o34.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o35.md": {
+				"Index.md": 1
+			},
+			"odd/o36.md": {},
+			"odd/o37.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o38.md": {
+				"D/A/Note.md": 1
+			},
+			"odd/o39.md": {},
+			"odd/o40.md": {
+				"D/A/Note.md": 2
+			},
+			"Two Words/a-b.md": {
+				"Two Words/x.y.md": 6,
+				"2026-01-02.md": 2,
+				"a-b.md": 4,
+				"Index.md": 1,
+				"C++.md": 2,
+				"Über.md": 2,
+				"Two Words/Index.md": 1
+			},
+			"Two Words/Index.md": {
+				"C++.md": 3,
+				"A/note two.md": 2,
+				"Two Words/a-b.md": 5,
+				"a-b.md": 2,
+				"Über.md": 1,
+				"Two Words/Index.md": 1,
+				"Two Words/x.y.md": 2,
+				"Index.md": 1,
+				"2026-01-02.md": 1
+			},
+			"Two Words/Note.md": {
+				"Two Words/x.y.md": 2,
+				"a-b.md": 5,
+				"2026-01-02.md": 2,
+				"A/note two.md": 2,
+				"Index.md": 2,
+				"Two Words/a-b.md": 2,
+				"Über.md": 1,
+				"C++.md": 1
+			},
+			"Two Words/x.y.md": {
+				"Index.md": 1,
+				"a-b.md": 1,
+				"C++.md": 6,
+				"2026-01-02.md": 2,
+				"Two Words/x.y.md": 2,
+				"Über.md": 1,
+				"A/note two.md": 2,
+				"Two Words/Note.md": 1
+			},
+			"A/B/2026-01-02.md": {
+				"A/B/x.y.md": 9,
+				"A/B/a-b.md": 1,
+				"Über.md": 1,
+				"C++.md": 2,
+				"A/B/C++.md": 4,
+				"A/B/note two.md": 2,
+				"2026-01-02.md": 1,
+				"D/A/Note.md": 1,
+				"a-b.md": 1
+			},
+			"A/B/a-b.md": {
+				"D/A/Note.md": 2,
+				"Index.md": 4,
+				"A/B/note two.md": 2,
+				"A/B/C++.md": 1,
+				"2026-01-02.md": 3,
+				"a-b.md": 4,
+				"A/B/x.y.md": 3,
+				"C++.md": 2,
+				"Über.md": 2,
+				"A/B/a-b.md": 1
+			},
+			"A/B/C++.md": {
+				"2026-01-02.md": 2,
+				"Über.md": 2,
+				"A/B/C++.md": 3,
+				"D/doc.pdf": 1,
+				"A/B/2026-01-02.md": 2,
+				"A/B/x.y.md": 1,
+				"A/B/note two.md": 6,
+				"a-b.md": 4,
+				"C++.md": 1
+			},
+			"A/B/Index.md": {
+				"A/B/a-b.md": 5,
+				"A/B/note two.md": 3,
+				"A/B/x.y.md": 5,
+				"D/a-b.md": 1,
+				"a-b.md": 2,
+				"2026-01-02.md": 2,
+				"A/B/2026-01-02.md": 2,
+				"Index.md": 1,
+				"C++.md": 1,
+				"D/doc.pdf": 1,
+				"A/B/C++.md": 1
+			},
+			"A/B/note two.md": {
+				"C++.md": 4,
+				"A/B/note two.md": 3,
+				"A/B/x.y.md": 4,
+				"2026-01-02.md": 1,
+				"A/B/a-b.md": 2,
+				"a-b.md": 3,
+				"Über.md": 1,
+				"D/A/Note.md": 1,
+				"Index.md": 2,
+				"A/B/C++.md": 1
+			},
+			"A/B/x.y.md": {
+				"2026-01-02.md": 3,
+				"A/B/x.y.md": 6,
+				"a-b.md": 6,
+				"C++.md": 1,
+				"A/B/a-b.md": 2,
+				"Über.md": 1,
+				"A/B/C++.md": 1,
+				"D/A/Note.md": 1,
+				"A/B/note two.md": 2
+			},
+			"D/A/a-b.md": {
+				"D/A/C++.md": 4,
+				"D/A/x.y.md": 4,
+				"Über.md": 1,
+				"D/A/Note.md": 2,
+				"A/note two.md": 1,
+				"2026-01-02.md": 2,
+				"C++.md": 2,
+				"a-b.md": 1,
+				"pic.png": 1,
+				"D/doc.pdf": 2
+			},
+			"D/A/C++.md": {
+				"a-b.md": 8,
+				"D/A/x.y.md": 5,
+				"D/A/Note.md": 1,
+				"A/note two.md": 2,
+				"D/A/C++.md": 2,
+				"Über.md": 1,
+				"Index.md": 1,
+				"C++.md": 1
+			},
+			"D/A/Note.md": {
+				"D/A/x.y.md": 3,
+				"a-b.md": 3,
+				"D/A/C++.md": 1,
+				"Index.md": 1,
+				"C++.md": 3,
+				"D/A/a-b.md": 3,
+				"A/note two.md": 1,
+				"2026-01-02.md": 2,
+				"pic.png": 1
+			},
+			"D/A/x.y.md": {
+				"D/A/C++.md": 2,
+				"2026-01-02.md": 3,
+				"a-b.md": 2,
+				"Über.md": 4,
+				"C++.md": 2,
+				"D/A/a-b.md": 3,
+				"Index.md": 1,
+				"D/doc.pdf": 1,
+				"A/note two.md": 1,
+				"D/A/x.y.md": 1
+			},
+			"E/a/2026-01-02.md": {
+				"Index.md": 2,
+				"E/a/note two.md": 3,
+				"C++.md": 5,
+				"2026-01-02.md": 3,
+				"E/a/x.y.md": 2,
+				"a-b.md": 2,
+				"pic.png": 2,
+				"E/a/a-b.md": 2,
+				"E/a/C++.md": 1
+			},
+			"E/a/a-b.md": {
+				"Über.md": 3,
+				"E/a/a-b.md": 1,
+				"E/a/2026-01-02.md": 3,
+				"Index.md": 3,
+				"E/a/x.y.md": 3,
+				"E/a/note two.md": 4,
+				"C++.md": 2,
+				"a-b.md": 1,
+				"D/A/Note.md": 1
+			},
+			"E/a/C++.md": {
+				"a-b.md": 3,
+				"D/A/Note.md": 1,
+				"pic.png": 2,
+				"E/a/2026-01-02.md": 2,
+				"2026-01-02.md": 4,
+				"E/a/note two.md": 3,
+				"C++.md": 3,
+				"D/doc.pdf": 1,
+				"E/a/x.y.md": 2,
+				"E/a/C++.md": 1
+			},
+			"E/a/note two.md": {
+				"E/a/x.y.md": 6,
+				"2026-01-02.md": 5,
+				"E/a/C++.md": 2,
+				"E/a/a-b.md": 3,
+				"Index.md": 2,
+				"Über.md": 1,
+				"C++.md": 1,
+				"D/A/Note.md": 1,
+				"a-b.md": 1,
+				"E/a/2026-01-02.md": 1
+			},
+			"E/a/x.y.md": {
+				"E/a/note two.md": 3,
+				"a-b.md": 6,
+				"E/a/x.y.md": 4,
+				"E/a/Über.md": 1,
+				"C++.md": 3,
+				"2026-01-02.md": 1,
+				"D/doc.pdf": 1,
+				"pic.png": 1
+			},
+			"E/a/Über.md": {
+				"D/A/Note.md": 3,
+				"Über.md": 4,
+				"C++.md": 3,
+				"2026-01-02.md": 2,
+				"E/a/x.y.md": 7,
+				"Index.md": 2,
+				"E/a/Über.md": 1,
+				"E/a/note two.md": 1,
+				"a-b.md": 1
+			},
+			"A/B/C/2026-01-02.md": {
+				"D/A/Note.md": 4,
+				"A/B/C/x.y.md": 2,
+				"A/B/C/2026-01-02.md": 1,
+				"C++.md": 2,
+				"A/B/C/C++.md": 1,
+				"D/doc.pdf": 1,
+				"A/note two.md": 3,
+				"A/B/C/a-b.md": 2,
+				"Über.md": 1,
+				"a-b.md": 1,
+				"pic.png": 1,
+				"Index.md": 1
+			},
+			"A/B/C/a-b.md": {
+				"A/B/C/x.y.md": 5,
+				"C++.md": 2,
+				"2026-01-02.md": 3,
+				"a-b.md": 7,
+				"Über.md": 2,
+				"A/B/C/C++.md": 2,
+				"Index.md": 1
+			},
+			"A/B/C/C++.md": {
+				"Über.md": 5,
+				"A/B/C/x.y.md": 5,
+				"A/B/C/2026-01-02.md": 6,
+				"a-b.md": 1,
+				"2026-01-02.md": 2,
+				"A/note two.md": 1,
+				"A/B/C/C++.md": 1,
+				"A/B/C/a-b.md": 1
+			},
+			"A/B/C/x.y.md": {
+				"A/B/C/a-b.md": 1,
+				"a-b.md": 4,
+				"Über.md": 3,
+				"A/B/C/x.y.md": 6,
+				"D/A/Note.md": 1,
+				"pic.png": 1,
+				"C++.md": 1,
+				"Index.md": 1,
+				"D/a-b.md": 1,
+				"2026-01-02.md": 1
+			}
+		},
+		"unresolved": {
+			"2026-01-02.md": {
+				"./pic.png": 1,
+				"pic.png": 1,
+				"doc.pdf": 1
+			},
+			"a-b.md": {
+				"pic.png": 1
+			},
+			"C++.md": {
+				"./doc.pdf": 1,
+				"pic.png": 1
+			},
+			"Index.md": {
+				"pic.png": 1
+			},
+			"Über.md": {
+				"./pic.png": 1,
+				"doc.pdf": 1,
+				"pic.png": 1
+			},
+			"A/2026-01-02.md": {
+				"pic.png": 2
+			},
+			"A/a-b.md": {
+				"./Index": 3
+			},
+			"A/note two.md": {
+				"./doc.pdf": 1,
+				"./Index": 2
+			},
+			"A/Über.md": {
+				"./Index": 2
+			},
+			"D/2026-01-02.md": {
+				"./pic.png": 1,
+				"pic.png": 1
+			},
+			"D/a-b.md": {
+				"pic.png": 1
+			},
+			"D/C++.md": {
+				"./Note": 1,
+				"./doc.pdf": 1
+			},
+			"D/Index.md": {},
+			"D/note two.md": {
+				"./pic.png": 1
+			},
+			"D/x.y.md": {},
+			"D/Über.md": {
+				"pic.png": 1
+			},
+			"odd/crlf.md": {},
+			"odd/o00.md": {},
+			"odd/o01.md": {},
+			"odd/o02.md": {},
+			"odd/o03.md": {},
+			"odd/o04.md": {},
+			"odd/o05.md": {},
+			"odd/o06.md": {},
+			"odd/o07.md": {},
+			"odd/o08.md": {},
+			"odd/o09.md": {},
+			"odd/o10.md": {
+				"note%20two": 1
+			},
+			"odd/o11.md": {},
+			"odd/o12.md": {},
+			"odd/o13.md": {},
+			"odd/o14.md": {},
+			"odd/o15.md": {},
+			"odd/o16.md": {},
+			"odd/o17.md": {},
+			"odd/o18.md": {},
+			"odd/o19.md": {},
+			"odd/o20.md": {},
+			"odd/o21.md": {},
+			"odd/o22.md": {},
+			"odd/o23.md": {},
+			"odd/o24.md": {},
+			"odd/o25.md": {},
+			"odd/o26.md": {},
+			"odd/o27.md": {},
+			"odd/o28.md": {
+				"[Note": 1
+			},
+			"odd/o29.md": {},
+			"odd/o30.md": {},
+			"odd/o31.md": {},
+			"odd/o32.md": {},
+			"odd/o33.md": {},
+			"odd/o34.md": {
+				"./Note": 1,
+				"/Note": 1,
+				"A/B/": 1,
+				".": 1
+			},
+			"odd/o35.md": {},
+			"odd/o36.md": {},
+			"odd/o37.md": {},
+			"odd/o38.md": {},
+			"odd/o39.md": {},
+			"odd/o40.md": {
+				"A\\B/Note": 1
+			},
+			"Two Words/a-b.md": {
+				"./Über": 1,
+				"./2026-01-02": 3,
+				"./pic.png": 1,
+				"./note two": 1
+			},
+			"Two Words/Index.md": {
+				"./C++": 4,
+				"./doc.pdf": 1,
+				"./note two": 1
+			},
+			"Two Words/Note.md": {
+				"./C++": 2,
+				"./2026-01-02": 2,
+				"./note two": 2,
+				"./doc.pdf": 1
+			},
+			"Two Words/x.y.md": {
+				"./2026-01-02": 2,
+				"pic.png": 1,
+				"./C++": 2,
+				"doc.pdf": 2,
+				"./pic.png": 1
+			},
+			"A/B/2026-01-02.md": {
+				"pic.png": 1,
+				"./pic.png": 1
+			},
+			"A/B/a-b.md": {
+				"./Über": 2,
+				"./doc.pdf": 1
+			},
+			"A/B/C++.md": {
+				"./Über": 1,
+				"./pic.png": 1
+			},
+			"A/B/Index.md": {},
+			"A/B/note two.md": {
+				"./pic.png": 1,
+				"./Note": 1
+			},
+			"A/B/x.y.md": {
+				"./Note": 1
+			},
+			"D/A/a-b.md": {
+				"./2026-01-02": 3,
+				"./note two": 1
+			},
+			"D/A/C++.md": {
+				"./Über": 2,
+				"./Index": 1
+			},
+			"D/A/Note.md": {
+				"pic.png": 1,
+				"./Über": 2,
+				"./note two": 2,
+				"./pic.png": 1
+			},
+			"D/A/x.y.md": {
+				"pic.png": 2,
+				"./2026-01-02": 1,
+				"./Index": 1
+			},
+			"E/a/2026-01-02.md": {
+				"pic.png": 1,
+				"./Note": 1
+			},
+			"E/a/a-b.md": {
+				"./pic.png": 1,
+				"pic.png": 1,
+				"./Index": 1
+			},
+			"E/a/C++.md": {
+				"doc.pdf": 1,
+				"./Note": 1
+			},
+			"E/a/note two.md": {
+				"./Index": 1
+			},
+			"E/a/x.y.md": {
+				"./Note": 1,
+				"pic.png": 2,
+				"./Index": 1
+			},
+			"E/a/Über.md": {},
+			"A/B/C/2026-01-02.md": {
+				"pic.png": 1,
+				"doc.pdf": 2,
+				"./Index": 1
+			},
+			"A/B/C/a-b.md": {
+				"./Über": 2
+			},
+			"A/B/C/C++.md": {
+				"pic.png": 1,
+				"doc.pdf": 1
+			},
+			"A/B/C/x.y.md": {
+				"./Note": 1,
+				"./note two": 1,
+				"pic.png": 1,
+				"./Über": 1
+			}
+		},
+		"headings": {
+			"Über.md": [],
+			"Two Words/x.y.md": [],
+			"Two Words/Note.md": [],
+			"Two Words/Index.md": [],
+			"Two Words/a-b.md": [],
+			"odd/o40.md": [],
+			"odd/o39.md": [],
+			"odd/o38.md": [],
+			"odd/o37.md": [],
+			"odd/o36.md": [],
+			"odd/o35.md": [],
+			"odd/o34.md": [],
+			"odd/o33.md": [],
+			"odd/o32.md": [],
+			"odd/o31.md": [],
+			"odd/o30.md": ["1 #tagtitle", "2 [[Index]]", "3 a # b", "4 c"],
+			"odd/o29.md": [],
+			"odd/o28.md": [],
+			"odd/o27.md": [],
+			"odd/o26.md": [],
+			"odd/o25.md": [],
+			"odd/o24.md": [],
+			"odd/o23.md": [],
+			"odd/o22.md": [],
+			"odd/o21.md": [],
+			"odd/o20.md": [],
+			"odd/o19.md": [],
+			"odd/o18.md": [],
+			"odd/o17.md": [],
+			"odd/o16.md": [],
+			"odd/o15.md": [],
+			"odd/o14.md": [],
+			"odd/o13.md": [],
+			"odd/o12.md": [],
+			"odd/o11.md": [],
+			"odd/o10.md": [],
+			"odd/o09.md": [],
+			"odd/o08.md": [],
+			"odd/o07.md": [],
+			"odd/o06.md": [],
+			"odd/o05.md": [],
+			"odd/o04.md": [],
+			"odd/o03.md": [],
+			"odd/o02.md": [],
+			"odd/o01.md": ["2 Setext two"],
+			"odd/o00.md": ["1 Setext one"],
+			"odd/crlf.md": ["1 Setext one", "2 Setext two"],
+			"Index.md": [],
+			"E/a/Über.md": [],
+			"E/a/x.y.md": [],
+			"E/a/note two.md": [],
+			"E/a/C++.md": [],
+			"E/a/a-b.md": [],
+			"E/a/2026-01-02.md": [],
+			"D/Über.md": [],
+			"D/x.y.md": [],
+			"D/note two.md": [],
+			"D/Index.md": [],
+			"D/C++.md": [],
+			"D/a-b.md": [],
+			"D/A/x.y.md": [],
+			"D/A/Note.md": [],
+			"D/A/C++.md": [],
+			"D/A/a-b.md": [],
+			"D/2026-01-02.md": [],
+			"C++.md": [],
+			"a-b.md": [],
+			"A/Über.md": [],
+			"A/note two.md": [],
+			"A/B/x.y.md": [],
+			"A/B/note two.md": [],
+			"A/B/Index.md": [],
+			"A/B/C++.md": [],
+			"A/B/C/x.y.md": [],
+			"A/B/C/C++.md": [],
+			"A/B/C/a-b.md": [],
+			"A/B/C/2026-01-02.md": [],
+			"A/B/a-b.md": [],
+			"A/B/2026-01-02.md": [],
+			"A/a-b.md": [],
+			"A/2026-01-02.md": [],
+			"2026-01-02.md": []
+		},
+		"blocks": {
+			"Über.md": [],
+			"Two Words/x.y.md": [],
+			"Two Words/Note.md": [],
+			"Two Words/Index.md": [],
+			"Two Words/a-b.md": [],
+			"odd/o40.md": [],
+			"odd/o39.md": [],
+			"odd/o38.md": [],
+			"odd/o37.md": [],
+			"odd/o36.md": [],
+			"odd/o35.md": [],
+			"odd/o34.md": [],
+			"odd/o33.md": [],
+			"odd/o32.md": [],
+			"odd/o31.md": [],
+			"odd/o30.md": [],
+			"odd/o29.md": [],
+			"odd/o28.md": [],
+			"odd/o27.md": ["b2", "b3"],
+			"odd/o26.md": [],
+			"odd/o25.md": [],
+			"odd/o24.md": [],
+			"odd/o23.md": [],
+			"odd/o22.md": [],
+			"odd/o21.md": [],
+			"odd/o20.md": [],
+			"odd/o19.md": ["sub-id"],
+			"odd/o18.md": [],
+			"odd/o17.md": [],
+			"odd/o16.md": [],
+			"odd/o15.md": [],
+			"odd/o14.md": [],
+			"odd/o13.md": [],
+			"odd/o12.md": [],
+			"odd/o11.md": [],
+			"odd/o10.md": [],
+			"odd/o09.md": [],
+			"odd/o08.md": [],
+			"odd/o07.md": [],
+			"odd/o06.md": [],
+			"odd/o05.md": [],
+			"odd/o04.md": [],
+			"odd/o03.md": [],
+			"odd/o02.md": [],
+			"odd/o01.md": [],
+			"odd/o00.md": [],
+			"odd/crlf.md": [],
+			"Index.md": [],
+			"E/a/Über.md": [],
+			"E/a/x.y.md": [],
+			"E/a/note two.md": [],
+			"E/a/C++.md": [],
+			"E/a/a-b.md": [],
+			"E/a/2026-01-02.md": [],
+			"D/Über.md": [],
+			"D/x.y.md": [],
+			"D/note two.md": [],
+			"D/Index.md": [],
+			"D/C++.md": [],
+			"D/a-b.md": [],
+			"D/A/x.y.md": [],
+			"D/A/Note.md": [],
+			"D/A/C++.md": [],
+			"D/A/a-b.md": [],
+			"D/2026-01-02.md": [],
+			"C++.md": [],
+			"a-b.md": [],
+			"A/Über.md": [],
+			"A/note two.md": [],
+			"A/B/x.y.md": [],
+			"A/B/note two.md": [],
+			"A/B/Index.md": [],
+			"A/B/C++.md": [],
+			"A/B/C/x.y.md": [],
+			"A/B/C/C++.md": [],
+			"A/B/C/a-b.md": [],
+			"A/B/C/2026-01-02.md": [],
+			"A/B/a-b.md": [],
+			"A/B/2026-01-02.md": [],
+			"A/a-b.md": [],
+			"A/2026-01-02.md": [],
+			"2026-01-02.md": []
+		},
+		"tags": [
+			"#two",
+			"#3x",
+			"#c",
+			"#solo",
+			"#a",
+			"#ok",
+			"#hash/sub",
+			"#hash",
+			"#ok2",
+			"#a/b/c",
+			"#a/b",
+			"#up",
+			"#q",
+			"#q2",
+			"#q3",
+			"#call",
+			"#fdef",
+			"#foot",
+			"#after",
+			"#em",
+			"#strong",
+			"#mark",
+			"#under",
+			"#br",
+			"#tag",
+			"#tag2",
+			"#tag3",
+			"#tag4",
+			"#tag5",
+			"#t6",
+			"#t7",
+			"#t8",
+			"#-",
+			"#_",
+			"#/x",
+			"#a//b",
+			"#html",
+			"#indiv2",
+			"#money",
+			"#dd",
+			"#sd",
+			"#sd2",
+			"#sub",
+			"#ol",
+			"#olc",
+			"#h",
+			"#cell",
+			"#block",
+			"#st",
+			"#next",
+			"#next2",
+			"#tagtitle",
+			"#nospace",
+			"#esc2",
+			"#afterfence",
+			"#lazy",
+			"#d1",
+			"#d2",
+			"#日本語",
+			"#Привет",
+			"#a·b",
+			"#anch"
+		]
+	}
+}

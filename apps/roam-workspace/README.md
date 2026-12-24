@@ -18,6 +18,9 @@ unsent message stay as they are.
 - **Browser**: a real Chrome, Edge or Chromium of this device, one page per tab, with a profile of its own per project. Attach a page, an
   element you pick, its console, requests or a screenshot. Agents may look; before they act a person is asked. Nothing is
   downloaded or uploaded, and "Keep from Pi" hides a page from the agents.
+- **Notes**: a folder of Markdown notes, an Obsidian vault for example, for one project or for all. Search, tags, links both ways, a graph,
+  today's note, and web pages saved as notes. The files stay yours and work in Obsidian. The agents look things up and, once allowed, write
+  decisions down. Folders you name as private stay out of what Pi's tools give them.
 - **Context bar** above the message: exactly what goes along with it, live or as a snapshot.
 - **Workspace permissions**: a thing you add to a project. The agents then ask before they change files or use other tools, and never
   read files that hold secrets. Commands are recognized by their text, best effort.

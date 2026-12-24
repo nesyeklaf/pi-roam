@@ -205,6 +205,8 @@ function shownOf(tool: string, action: Action, args: Readonly<Record<string, unk
 			const { path: _path, ...change } = args;
 			return `${tool === "edit" ? "Edit" : "Write"} ${action.path}\n\n${changeText(change)}`;
 		}
+		case "note":
+			return noteText(args);
 		case "run":
 			return `Run: ${action.command}`;
 		case "tool":
@@ -212,6 +214,13 @@ function shownOf(tool: string, action: Action, args: Readonly<Record<string, unk
 		case "browser":
 			return action.what;
 	}
+}
+
+/** What a person reads of a write into the notes: what is done where, then every text it brings, each under its name. */
+function noteText(args: Readonly<Record<string, unknown>>): string {
+	const { do: how, path, ...rest } = args;
+	const texts = Object.entries(rest).map(([name, value]) => `${name}:\n${marked("+", String(value))}`);
+	return [`Notes: ${String(how)}${path === undefined ? "" : ` ${String(path)}`}`, ...texts].join("\n\n");
 }
 
 /**
@@ -267,14 +276,27 @@ async function withdraw(session: SessionId, request: RequestId, context: Context
 	}
 }
 
-/** The opening of a file mention's block and its path, as Pi Roam's mentions plugin writes it. */
-const FILE_MENTION = /^<mention n="\d+" type="pi__files__file" machine="[^"]*" path="([^"]*)"/;
+/** An attribute's text as it was before Pi Roam's mentions plugin escaped it. */
+function unescaped(value: string): string {
+	return value.replaceAll("&gt;", ">").replaceAll("&lt;", "<").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+}
+
+/** The opening of a file mention's block, its machine and its path, as Pi Roam's mentions plugin writes it. */
+const FILE_MENTION = /^<mention n="\d+" type="pi__files__file" machine="([^"]*)" path="([^"]*)"/;
 
 /**
  * `message` without what Pi Roam's own `@file` mentions read of secrets: the block says why instead. The mention was
  * read as it was sent, before any hook, so the session's own store keeps it; it never reaches the model.
  */
 export function withoutSecretMentions(message: Message): Message {
+	return withoutMentions(message, secretPath);
+}
+
+/** `message` without what those mentions read of files `hidden` names: what such a path is, by its machine too. */
+export function withoutMentions(
+	message: Message,
+	hidden: (path: string, machine: string) => string | undefined,
+): Message {
 	if (message.role !== "user" || typeof message.content === "string") return message;
 	const kept: typeof message.content = [];
 	let dropping = false;
@@ -284,14 +306,15 @@ export function withoutSecretMentions(message: Message): Message {
 			dropping = !(block.type === "text" && block.text === "</mention>");
 			continue;
 		}
-		const path = block.type === "text" ? FILE_MENTION.exec(block.text)?.[1] : undefined;
-		if (path === undefined || block.type !== "text" || block.text.endsWith("/>") || secretPath(path) === undefined) {
+		const [, machine, path] = (block.type === "text" ? FILE_MENTION.exec(block.text) : null) ?? [];
+		const what = machine === undefined || path === undefined ? undefined : hidden(unescaped(path), machine);
+		if (what === undefined || block.type !== "text" || block.text.endsWith("/>")) {
 			kept.push(block);
 			continue;
 		}
 		dropping = true;
 		changed = true;
-		kept.push({ type: "text", text: `${block.text.slice(0, -1)} withheld="workspace permissions: a secret"/>` });
+		kept.push({ type: "text", text: `${block.text.slice(0, -1)} withheld="${what}"/>` });
 	}
 	return changed ? { ...message, content: kept } : message;
 }

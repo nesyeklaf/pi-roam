@@ -45,6 +45,7 @@ import {
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { RefMention, type RefMode } from "../context/refs.ts";
 import { PolicyKind } from "../contract.ts";
+import { type VaultId, VaultKind } from "../knowledge/contract.ts";
 
 const PLUGIN = fileURLToPath(new URL("../", import.meta.url));
 const MODEL_PLUGIN = "eysen.recording-model";
@@ -131,6 +132,22 @@ export async function place(held: boolean): Promise<void> {
 		at.policy = (
 			await makeThing(things, PolicyKind, { workspace: at.project, name: "Permissions", input: {}, by }, ctx)
 		).thing;
+	});
+}
+
+/** A vault of the notes in `folder` in the case's project or at Global, added by the owner; the folders `kept` from the agents. */
+export async function keepVault(
+	folder: string,
+	kept: readonly string[],
+	where: "project" | "everywhere" = "project",
+): Promise<VaultId> {
+	return asServer(async (ctx) => {
+		const things = await ctx.get(Things, {});
+		const by = { kind: "person", person: owner.person } as const;
+		const input = { machine: at.device, folder, private: [...kept] };
+		const workspace = where === "project" ? at.project : await things.pi({}, ctx);
+		const { thing } = await makeThing(things, VaultKind, { workspace, name: "Notes", input, by }, ctx);
+		return thing;
 	});
 }
 

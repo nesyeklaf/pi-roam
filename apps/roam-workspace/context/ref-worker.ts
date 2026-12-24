@@ -27,10 +27,11 @@ import { PAGE_NOTE } from "../browser/browser-tools.ts";
 import { browserInfo, readBrowser } from "../browser/read-browser.ts";
 import { WorkspaceToolsKind } from "../contract.ts";
 import { readTerminal, UNTRUSTED } from "../terminal/read-terminal.ts";
-import { hashOf, linesOf, readRef, refInfo, type Unread } from "./read-ref.ts";
+import { hashOf, type KeptFrom, linesOf, readRef, refInfo, type Unread } from "./read-ref.ts";
 import {
 	LINES_MAX,
 	LineCount,
+	NoteMention,
 	RefMention,
 	type RefSubject,
 	SNAPSHOT_MAX,
@@ -48,14 +49,20 @@ const NO_MACHINE: Unread = { kind: "failed", reason: "this conversation has no m
 const PICTURE: Unread = { kind: "failed", reason: "that is a picture: browser-inspect takes one" };
 const GONE: Unread = { kind: "failed", reason: "no such snapshot: this session keeps its last 100" };
 
-/** Registers what references and the workspace's state become in a message of `session`. */
-export function contextMentions(self: FacetSelf, session: SessionId): void {
+/** What a reference's mention is read with. */
+type MentionReader = Parameters<typeof mentionExpander<RefSubject>>[2];
+
+/** Whether the agents are kept from full path `path` on `machine` (a vault's private note). */
+export type KeptOn = (machine: string, path: string) => boolean;
+
+/** Registers what references and the workspace's state become in a message of `session`; `kept`: what they never read. */
+export function contextMentions(self: FacetSelf, session: SessionId, kept: KeptOn): void {
 	mentionExpander(self, StateMention, {
 		ids: () => [],
 		available: () => ({ kind: "readable" }),
 		expand: async ({ text }) => ({ kind: "expanded", attributes: [], content: [{ type: "text", text }] }),
 	});
-	mentionExpander(self, RefMention, {
+	const read: MentionReader = {
 		ids: ({ uri }) => [["uri", uri]],
 		available: async ({ uri, at: from }, at, ctx) => {
 			const ref = parseRef(uri);
@@ -65,18 +72,21 @@ export function contextMentions(self: FacetSelf, session: SessionId): void {
 				return { kind: (await readTerminal(ref, session, ctx)).kind === "text" ? "readable" : "unavailable" };
 			if (ref.kind === "browser")
 				return { kind: (await browserInfo(ref, session, ctx)).kind === "info" ? "readable" : "unavailable" };
-			const env = await envOf(from, at, ctx);
-			const info = env.kind === "env" ? await refInfo(ref, env.env, ctx) : env;
+			const env = await envOf(from, at, kept, ctx);
+			const info = env.kind === "env" ? await refInfo(ref, env.env, env.keptFrom, ctx) : env;
 			return { kind: info.kind === "info" ? "readable" : "unavailable" };
 		},
-		expand: (subject, at, budget, ctx) => expand(session, subject, at, budget, ctx),
-	});
+		expand: (subject, at, budget, ctx) => expand(session, subject, at, kept, budget, ctx),
+	};
+	mentionExpander(self, RefMention, read);
+	mentionExpander(self, NoteMention, read);
 }
 
 async function expand(
 	session: SessionId,
 	{ uri, as, at: from }: RefSubject,
 	at: ExpandAt,
+	keptOn: KeptOn,
 	budget: Budget,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<Expanded> {
@@ -110,13 +120,13 @@ async function expand(
 		] as const;
 		return { kind: "expanded", attributes, content: [{ type: "image", data, mimeType }] };
 	}
-	const env = await envOf(from, at, ctx);
+	const env = await envOf(from, at, keptOn, ctx);
 	if (env.kind !== "env") return unread(env);
 	if (as === "live") {
-		const info = await refInfo(ref, env.env, ctx);
+		const info = await refInfo(ref, env.env, env.keptFrom, ctx);
 		return info.kind === "info" ? live(info.about) : unread(info);
 	}
-	const read = await readRef(ref, env.env, ctx);
+	const read = await readRef(ref, env.env, env.keptFrom, ctx);
 	return read.kind === "text" ? kept(uri, read.text, put, budget) : unread(read);
 }
 
@@ -152,13 +162,16 @@ async function kept(
 async function envOf(
 	from: RefSubject["at"],
 	at: ExpandAt,
+	kept: KeptOn,
 	ctx: Ctx<PiRoamPrincipal>,
-): Promise<{ readonly kind: "env"; readonly env: ExecutionEnv } | Unread> {
+): Promise<{ readonly kind: "env"; readonly env: ExecutionEnv; readonly keptFrom: KeptFrom } | Unread> {
 	const tools = await at.tools(ctx);
 	const same =
 		from === undefined || (tools?.location.machine === from.machine && tools.location.folder === from.folder);
 	const env = same ? tools?.env : await at.envAt(from, ctx);
-	return env === undefined ? NO_MACHINE : { kind: "env", env };
+	const machine = (same ? tools?.location : from)?.machine;
+	if (env === undefined || machine === undefined) return NO_MACHINE;
+	return { kind: "env", env, keptFrom: (path) => kept(machine, path) };
 }
 
 /** A reference that can't be read, as its mention says it. */
@@ -190,8 +203,12 @@ function shown(kept: Snapshot, address: string, budget: Budget): Expanded {
 	};
 }
 
-/** The agent's tools over the context, of an agent of `session` whose harness is `harness`'s. */
-export function contextTools(session: SessionId, harness: () => OpenHarness | undefined): readonly CodeModeTool[] {
+/** The agent's tools over the context, of an agent of `session` whose harness is `harness`'s; `kept`: what it never reads. */
+export function contextTools(
+	session: SessionId,
+	harness: () => OpenHarness | undefined,
+	kept: KeptOn,
+): readonly CodeModeTool[] {
 	return [
 		defineTool({
 			name: READ_TOOL,
@@ -223,7 +240,11 @@ export function contextTools(session: SessionId, harness: () => OpenHarness | un
 				const open = harness();
 				const location = await open?.location(conversationKey(api.conversationId), context);
 				const env = location === undefined ? undefined : await open?.env(location, context);
-				const read = await chord((ctx) => textOf(ref, session, env, ctx), context);
+				const at =
+					env === undefined || location === undefined
+						? undefined
+						: { env, keptFrom: (path: string) => kept(location.machine, path) };
+				const read = await chord((ctx) => textOf(ref, session, at, ctx), context);
 				if (read.kind !== "text") return failed(`${uri}: ${read.reason}`);
 				const total = read.text.split("\n").length;
 				const to = Math.min(total, from + lines - 1);
@@ -246,7 +267,7 @@ const ANSWER_MAX = 64 * 1024;
 async function textOf(
 	ref: Ref,
 	session: SessionId,
-	env: ExecutionEnv | undefined,
+	at: { readonly env: ExecutionEnv; readonly keptFrom: KeptFrom } | undefined,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<{ readonly kind: "text"; readonly text: string; readonly taken?: EpochMs } | Unread> {
 	if (ref.kind === "snapshot") {
@@ -258,7 +279,7 @@ async function textOf(
 		const read = await readBrowser(ref, session, ctx);
 		return read.kind === "image" ? PICTURE : read;
 	}
-	return env === undefined ? NO_MACHINE : readRef(ref, env, ctx);
+	return at === undefined ? NO_MACHINE : readRef(ref, at.env, at.keptFrom, ctx);
 }
 
 function failed(text: string) {

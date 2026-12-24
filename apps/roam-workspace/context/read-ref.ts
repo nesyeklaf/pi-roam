@@ -11,6 +11,9 @@ import type { Lines, Ref } from "./uri.ts";
 /** A reference to something on the machine's disk now. */
 export type DiskRef = Extract<Ref, { readonly kind: "file" | "changes" }>;
 
+/** Which paths a session's agents are kept from beside secrets: whether full path `path` on the reference's machine is one. */
+export type KeptFrom = (path: string) => boolean;
+
 /** Why a reference can't be read, in fixed words the model reads. */
 export type Unread = { readonly kind: "refused" | "failed"; readonly reason: string };
 
@@ -31,22 +34,26 @@ const NO_REPOSITORY: Unread = {
 export async function readRef(
 	ref: DiskRef,
 	env: ExecutionEnv,
+	keptFrom: KeptFrom,
 	context: Context,
 ): Promise<{ readonly kind: "text"; readonly text: string } | Unread> {
-	return ref.kind === "file" ? readFile(ref.path, ref.lines, env, context) : readChanges(ref.path, env, context);
+	return ref.kind === "file"
+		? readFile(ref.path, ref.lines, env, keptFrom, context)
+		: readChanges(ref.path, env, keptFrom, context);
 }
 
 /** What `ref` names now by its metadata alone, in words. */
 export async function refInfo(
 	ref: DiskRef,
 	env: ExecutionEnv,
+	keptFrom: KeptFrom,
 	context: Context,
 ): Promise<{ readonly kind: "info"; readonly about: string } | Unread> {
 	if (ref.kind === "changes") {
-		const changed = await changedFiles(ref.path, env, context);
+		const changed = await changedFiles(ref.path, env, keptFrom, context);
 		return changed.kind === "files" ? { kind: "info", about: `${changed.files.length} changed files` } : changed;
 	}
-	const real = await realPath(ref.path, env, context);
+	const real = await realPath(ref.path, env, keptFrom, context);
 	if (real.kind !== "path") return real;
 	const info = await env.fileInfo(real.path, context);
 	if (!info.ok) return UNREADABLE;
@@ -70,10 +77,11 @@ export function linesOf(text: string, { from, to }: Lines): string {
 		.join("\n");
 }
 
-/** The file `path` resolves to, unless it, or the path as written, is a secret. */
+/** The file `path` resolves to, unless it, or the path as written, is a secret, or it is kept from the agents. */
 async function realPath(
 	path: string,
 	env: ExecutionEnv,
+	keptFrom: KeptFrom,
 	context: Context,
 ): Promise<{ readonly kind: "path"; readonly path: string } | Unread> {
 	const secret = secretPath(path);
@@ -81,15 +89,24 @@ async function realPath(
 	const real = await env.canonicalPath(path, context);
 	if (!real.ok) return real.error.code === "not_found" ? NOT_FOUND : UNREADABLE;
 	const hidden = secretPath(real.value);
+	if (hidden === undefined && keptFrom(real.value)) return KEPT;
 	return hidden === undefined ? { kind: "path", path: real.value } : refused(hidden);
 }
+
+const KEPT: Unread = { kind: "refused", reason: "it is a note kept from the agents" };
 
 function refused(what: string): Unread {
 	return { kind: "refused", reason: `it is ${what}: secrets are never read` };
 }
 
-async function readFile(path: string, lines: Lines | undefined, env: ExecutionEnv, context: Context) {
-	const real = await realPath(path, env, context);
+async function readFile(
+	path: string,
+	lines: Lines | undefined,
+	env: ExecutionEnv,
+	keptFrom: KeptFrom,
+	context: Context,
+) {
+	const real = await realPath(path, env, keptFrom, context);
 	if (real.kind !== "path") return real;
 	const opened = await env.openBinaryReader(real.path, { noFollow: true }, context);
 	if (!opened.ok)
@@ -125,8 +142,13 @@ function textIn(bytes: Uint8Array): string | undefined {
 
 type Changed = { readonly kind: "files"; readonly files: readonly string[]; readonly added: readonly string[] };
 
-/** The files changed since the last commit, below `path` when given, and those Git doesn't know yet; no secret ones. */
-async function changedFiles(path: string | undefined, env: ExecutionEnv, context: Context): Promise<Changed | Unread> {
+/** The files changed since the last commit, below `path` when given, and those Git doesn't know yet; no secret ones and none kept from the agents. */
+async function changedFiles(
+	path: string | undefined,
+	env: ExecutionEnv,
+	keptFrom: KeptFrom,
+	context: Context,
+): Promise<Changed | Unread> {
 	const below = path === undefined ? [] : [path];
 	const changed = await git(
 		["diff", "--name-only", "--no-renames", "--relative", "-z", "HEAD", "--", ...below],
@@ -135,13 +157,19 @@ async function changedFiles(path: string | undefined, env: ExecutionEnv, context
 	);
 	const added = await git(["ls-files", "--others", "--exclude-standard", "-z", "--", ...below], env, context);
 	if (changed === undefined || added === undefined) return NO_REPOSITORY;
-	const names = (list: string) => list.split("\0").filter((name) => name !== "" && secretPath(name) === undefined);
+	// Below the folder Git ran in (`--relative`), so each full path is that folder's.
+	const here = await env.canonicalPath(".", context);
+	if (!here.ok) return UNREADABLE;
+	const names = (list: string) =>
+		list
+			.split("\0")
+			.filter((name) => name !== "" && secretPath(name) === undefined && !keptFrom(`${here.value}/${name}`));
 	return { kind: "files", files: [...names(changed), ...names(added)], added: names(added) };
 }
 
 /** The changes as a diff; a file Git doesn't know yet is named, its text left to its own reference. */
-async function readChanges(path: string | undefined, env: ExecutionEnv, context: Context) {
-	const changed = await changedFiles(path, env, context);
+async function readChanges(path: string | undefined, env: ExecutionEnv, keptFrom: KeptFrom, context: Context) {
+	const changed = await changedFiles(path, env, keptFrom, context);
 	if (changed.kind !== "files") return changed;
 	const { files, added } = changed;
 	const tracked = files.filter((file) => !added.includes(file));
