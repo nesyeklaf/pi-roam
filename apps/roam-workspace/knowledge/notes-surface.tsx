@@ -2,7 +2,7 @@
 // opens a note in the editor, a drag brings a live reference to the message. Today's note and a new one are a press away.
 
 import { Button, IconButton, Input, SegmentedControl, Text } from "@earendil-works/elanor-react";
-import type { Context, SessionId } from "@earendil-works/pi-roam/v1";
+import type { Context, SessionId, Static } from "@earendil-works/pi-roam/v1";
 import { mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import {
 	AddIcon,
@@ -34,6 +34,7 @@ import { fileKey, openFiles } from "../editor/open-files.ts";
 import { useWorkspace } from "../editor/workspace-context.ts";
 import { messages } from "../messages.ts";
 import { AddVault } from "./add-vault.tsx";
+import type { FoundNote } from "./contract.ts";
 import { NoteGraph } from "./note-graph.tsx";
 import { localDay, localTime } from "./note-text.ts";
 import styles from "./notes.module.css";
@@ -202,6 +203,7 @@ function State({ vault: { now } }: { readonly vault: PageVault }) {
 			return (
 				<>
 					{now.more ? <Text>{t("vaultMore")}</Text> : null}
+					{now.meaning.kind === "failed" ? <Text>{t("modelFailed", now.meaning.details)}</Text> : null}
 					{now.unread > 0 ? <Text>{t("vaultUnread", now.unread)}</Text> : null}
 				</>
 			);
@@ -251,6 +253,33 @@ function Found({
 		[asked],
 	);
 	const { answer, error } = useAsked(vault, ask);
+	if (answer === undefined) return <ErrorLine text={error} />;
+	return (
+		<>
+			<ErrorLine text={error} />
+			{answer.total === 0 ? <Text>{t(query === "" ? "noNotes" : "noNotesFound")}</Text> : null}
+			<Hits hits={answer.hits} open={open} session={session} vault={vault} />
+			{answer.total > answer.hits.length ? <Text>{t("moreNotes", answer.total - answer.hits.length)}</Text> : null}
+			{vault.embeddings === null || !/[^\s:]{3}/.test(asked) ? null : (
+				<Similar query={asked} session={session} vault={vault} open={open} words={answer.hits} />
+			)}
+		</>
+	);
+}
+
+type Hit = Static<typeof FoundNote>;
+
+function Hits({
+	hits,
+	vault,
+	session,
+	open,
+}: {
+	readonly hits: readonly Hit[];
+	readonly vault: PageVault;
+	readonly session: SessionId;
+	readonly open: Open;
+}) {
 	const location = useWorkspace()?.location;
 	const drag = (path: string, name: string) => (event: DragEvent) => {
 		const { machine, path: full } = fileOfNote(vault, path);
@@ -258,29 +287,71 @@ function Found({
 		if (ref !== undefined)
 			dragMentions(event.dataTransfer, { from: session, mentions: [mentionPart(RefMention, ref, name)] }, full);
 	};
-	if (answer === undefined) return <ErrorLine text={error} />;
 	return (
-		<>
+		<ul className={styles.rows}>
+			{hits.map(({ path, name, private: kept, source, tags, line, quote }) => (
+				<Row
+					about={quote || tags.map((tag) => `#${tag}`).join(" ") || path}
+					draggable={!kept}
+					key={path}
+					kept={kept}
+					name={name}
+					onDragStart={drag(path, name)}
+					onKeep={() => open(path, line, true)}
+					onPress={() => open(path, line)}
+					path={path}
+					web={source !== null}
+				/>
+			))}
+		</ul>
+	);
+}
+
+/** How many notes are shown by their meaning. */
+const SIMILAR_MAX = 8;
+
+/** How long typing rests before the model is asked. */
+const TYPED_MS = 350;
+
+/** The notes near `query` in meaning which its `words` didn't find. */
+function Similar({
+	vault,
+	session,
+	query,
+	words,
+	open,
+}: {
+	readonly vault: PageVault;
+	readonly session: SessionId;
+	readonly query: string;
+	readonly words: readonly Hit[];
+	readonly open: Open;
+}) {
+	const { t } = useMessages(messages);
+	const [asked, setAsked] = useState("");
+	useEffect(() => {
+		const timer = setTimeout(() => setAsked(query.slice(0, 1_000)), TYPED_MS);
+		return () => clearTimeout(timer);
+	}, [query]);
+	const ask = useCallback(
+		async (read: PageVault["read"], ctx: Context) =>
+			asked === "" ? null : read.similar({ query: asked, limit: SIMILAR_MAX }, ctx),
+		[asked],
+	);
+	const { answer, error } = useAsked(vault, ask);
+	const known = new Set(words.map(({ path }) => path));
+	const hits = answer?.hits.filter(({ path }) => !known.has(path)) ?? [];
+	return (
+		<section aria-label={t("similarNotes")} data-workspace-similar="">
 			<ErrorLine text={error} />
-			{answer.total === 0 ? <Text>{t(query === "" ? "noNotes" : "noNotesFound")}</Text> : null}
-			<ul className={styles.rows}>
-				{answer.hits.map(({ path, name, private: kept, source, tags, line, quote }) => (
-					<Row
-						about={quote || tags.map((tag) => `#${tag}`).join(" ") || path}
-						draggable={!kept}
-						key={path}
-						kept={kept}
-						name={name}
-						onDragStart={drag(path, name)}
-						onKeep={() => open(path, line, true)}
-						onPress={() => open(path, line)}
-						path={path}
-						web={source !== null}
-					/>
-				))}
-			</ul>
-			{answer.total > answer.hits.length ? <Text>{t("moreNotes", answer.total - answer.hits.length)}</Text> : null}
-		</>
+			{hits.length === 0 ? null : (
+				<>
+					<h3 className={styles.heading}>{t("similarNotes")}</h3>
+					<Hits hits={hits} open={open} session={session} vault={vault} />
+				</>
+			)}
+			{answer && answer.left > 0 ? <Text>{t("meaningReading", answer.left)}</Text> : null}
+		</section>
 	);
 }
 

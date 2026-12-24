@@ -92,6 +92,12 @@ export const PageAnswer = union([
 /** What a read gives (see `PageAnswer`). */
 export type PageAnswer = Static<typeof PageAnswer>;
 
+/** What an act gives: what the page is after it, or why it wasn't done. */
+export const ActAnswer = union([obj({ kind: lit("done"), text: str() }), obj({ kind: lit("failed"), reason: str() })]);
+
+/** What an act gives (see `ActAnswer`). */
+export type ActAnswer = Static<typeof ActAnswer>;
+
 /** An agent's act on a page. */
 export const PageAct = union([
 	/** Opens a new page. */
@@ -176,9 +182,6 @@ export const Browser = workspacePlugin.remote("browser", {
 		 * Does an agent's act, which was let by as `what` and `always` (`judge`): refused when the page changed what it is
 		 * since. Answers how the page stands after it.
 		 */
-		act: method(
-			obj({ act: PageAct, what: str(), always: union([str(), nul()]) }),
-			union([obj({ kind: lit("done"), text: str() }), obj({ kind: lit("failed"), reason: str() })]),
-		),
+		act: method(obj({ act: PageAct, what: str(), always: union([str(), nul()]) }), ActAnswer),
 	},
 });

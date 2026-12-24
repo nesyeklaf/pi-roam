@@ -32,6 +32,8 @@ import {
 import { ownWorker } from "../context/refs.ts";
 import { messages } from "../messages.ts";
 import { PrivateNotes, type VaultId, VaultKind, type VaultNow, VaultWatch } from "./contract.ts";
+import { embeddingsUrl, ServerEmbedder } from "./embedder.ts";
+import { MeaningStore } from "./meaning-store.ts";
 import { dailyPath, dailySettings, dailyText, newNote, notePath } from "./note-text.ts";
 import { below, type Sees } from "./vault-index.ts";
 import { VaultStore } from "./vault-store.ts";
@@ -108,7 +110,21 @@ function keptVault(
 	vault: VaultId,
 ): Watchable<Kept | null> {
 	const rows = self.liveQuery(self.get(VaultStore, {}).vaults.one, { vault }, { first: 1 });
-	return self.derive([rows], ([found]) => found.rows[0] ?? null);
+	const models = self.liveQuery(self.get(MeaningStore, {}).model.one, { vault }, { first: 1 });
+	return self.derive(
+		[rows, models],
+		([
+			{
+				rows: [row],
+			},
+			{
+				rows: [named],
+			},
+		]) =>
+			row === undefined
+				? null
+				: { ...row, embeddings: named === undefined ? null : { url: named.url, model: named.model } },
+	);
 }
 
 function serveVaultKind(host: FacetHost<PiRoamPrincipal>): void {
@@ -116,6 +132,7 @@ function serveVaultKind(host: FacetHost<PiRoamPrincipal>): void {
 		implement: ({ thing, workspace, caller, self }) => {
 			const things = self.get(Things, {});
 			const store = self.get(VaultStore, {});
+			const models = self.get(MeaningStore, {});
 			const kept = keptVault(self, thing);
 			const running = self.registry(VaultsRegistry);
 			const sees: Sees = caller.kind === "person" ? "all" : "public";
@@ -156,6 +173,23 @@ function serveVaultKind(host: FacetHost<PiRoamPrincipal>): void {
 				search: async ({ query, limit }) => {
 					const { hits, total } = (await index()).open.index.search(query, limit, sees);
 					return { hits: hits.map((hit) => ({ ...hit, tags: [...hit.tags] })), total };
+				},
+				embeddings: () => self.derive([kept], ([row]) => row?.embeddings ?? null),
+				similar: async ({ query, limit }) => {
+					const { index: notes, meaning } = (await index()).open;
+					if (meaning === undefined) return null;
+					const found = await meaning
+						.search(query, limit, (path) => notes.has(path, sees))
+						.catch((error: unknown) => {
+							throw modelFailed(error);
+						});
+					return {
+						hits: found.flatMap(({ path, line, quote }) => {
+							const row = notes.row(path, sees);
+							return row === undefined ? [] : [{ ...row, tags: [...row.tags], line, quote }];
+						}),
+						left: meaning.now.kind === "reading" ? meaning.now.left : 0,
+					};
 				},
 				tags: async () => [...(await index()).open.index.tags(sees)],
 				note: async ({ path }) => {
@@ -214,6 +248,28 @@ function serveVaultKind(host: FacetHost<PiRoamPrincipal>): void {
 						const end = before === "" || before.endsWith("\n") ? "" : before.includes("\r\n") ? "\r\n" : "\n";
 						return { path, text: `${before}${end}${lines.trimEnd()}\n` };
 					}),
+				setEmbeddings: async ({ embeddings }, ctx) => {
+					const { at, vaults } = live();
+					if (embeddings === null) {
+						await models.clear({ vault: thing }, ctx);
+						await vaults.use(thing, { ...at, embeddings: null }, at.folders);
+						return null;
+					}
+					const url = embeddingsUrl(embeddings.url);
+					if (url === undefined)
+						throw invalid("args", `knowledge: ${embeddings.url} is no address on this device`, {
+							message: messages.message("modelNotLocal"),
+						});
+					const named = { url, model: embeddings.model.trim() };
+					await new ServerEmbedder(named)
+						.embed(["a first try"], "query", ctx.abortSignal)
+						.catch((error: unknown) => {
+							throw modelFailed(error);
+						});
+					await models.setModel({ vault: thing, ...named }, ctx);
+					await vaults.use(thing, { ...at, embeddings: named }, at.folders);
+					return null;
+				},
 				setPrivate: async ({ folders }, ctx) => {
 					const { at, vaults } = live();
 					const disk = new Disk(await vaults.reach(at, ctx), at, "all", ctx);
@@ -236,6 +292,7 @@ function serveVaultKind(host: FacetHost<PiRoamPrincipal>): void {
 		},
 		deleted: async (thing, ctx) => {
 			await (await ctx.get(VaultStore, {})).remove({ vault: thing }, ctx);
+			await (await ctx.get(MeaningStore, {})).clear({ vault: thing }, ctx);
 		},
 	});
 }
@@ -380,6 +437,12 @@ function inVault(folder: string): string {
 			message: messages.message("noteBadPath"),
 		});
 	return names.join("/");
+}
+
+/** What is wrong with the model, as `ServerEmbedder` says it. */
+function modelFailed(error: unknown) {
+	const details = error instanceof Error ? error.message : String(error);
+	return invalid("args", `knowledge: ${details}`, { message: messages.message("modelFailed", details) });
 }
 
 function notThere(path: string) {

@@ -15,32 +15,35 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { browserTools } from "./browser/browser-tools.ts";
 import { browserHook, type Passes, policyHooks } from "./context/gate.ts";
-import { contextMentions, contextTools } from "./context/ref-worker.ts";
+import { contextMentions, contextTools, type KeptOn } from "./context/ref-worker.ts";
 import { PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
+import { serveDesk } from "./desk/desk-server.ts";
+import { deskTools } from "./desk/desk-tools.ts";
 import { serveAgentFiles, tellTouched } from "./editor/agent-files.ts";
 import { PrivateNotes, VaultKind } from "./knowledge/contract.ts";
 import { type HeldVault, knowledgeTools } from "./knowledge/knowledge-tools.ts";
 import { isPrivatePath, privateHooks } from "./knowledge/private-notes.ts";
 import { workspacePlugin } from "./plugin.ts";
+import { searchTool } from "./search/search-tool.ts";
 
 export default defineFacet((host, self) => {
 	const passes: Passes = new Map();
 	serveAgentFiles(host);
+	serveDesk(host);
 	contribute(host, workspacePlugin.id("tell-touched"), (self) => {
 		const harness = self.registry(SessionHarness);
 		tellTouched(self, () => harness.value);
 	});
 	switchesTools(self, WorkspaceToolsKind, {
 		description:
-			"What the person's workspace shows: read files, changes, terminal output and snapshots by their workspace:// address, look at its browser and act in it, find and write notes.",
+			"What the person's workspace shows: see, search and arrange it, read files, changes, terminal output and snapshots by their workspace:// address, look at its browser and act in it, find and write notes.",
 		names: WORKSPACE_SWITCHES,
 		seed: "Workspace tools",
 	});
 	contribute(host, workspacePlugin.id("mentions"), (self) => {
 		const notes = self.get(PrivateNotes, {});
-		contextMentions(self, self.registry(WorkerRuntime).value.session, (machine, path) =>
-			isPrivatePath(notes.vaults.value, machine, path),
-		);
+		const keptOn: KeptOn = (machine, path) => isPrivatePath(notes.vaults.value, machine, path);
+		contextMentions(self, self.registry(WorkerRuntime).value.session, keptOn);
 	});
 	let vaults: readonly HeldVault[] = [];
 	contribute(host, workspacePlugin.id("vaults"), (self) => {
@@ -64,13 +67,17 @@ export default defineFacet((host, self) => {
 	});
 	contribute(host, workspacePlugin.id("tools"), (self) => {
 		const notes = self.get(PrivateNotes, {});
+		const keptOn: KeptOn = (machine, path) => isPrivatePath(notes.vaults.value, machine, path);
 		const { session } = self.registry(WorkerRuntime).value;
 		const harness = self.registry(SessionHarness);
 		switchedTools(self, WorkspaceToolsKind, [
-			...contextTools(
+			...contextTools(session, () => harness.value, keptOn),
+			...deskTools(() => harness.value, keptOn),
+			searchTool(
 				session,
 				() => harness.value,
-				(machine, path) => isPrivatePath(notes.vaults.value, machine, path),
+				() => vaults,
+				keptOn,
 			),
 			...browserTools(session, passes),
 			...knowledgeTools(() => vaults),

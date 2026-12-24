@@ -1,0 +1,5 @@
+/* What an agent changed of the layout, and the way back: a line above the panes, so it covers none. */
+.notice {
+	flex: none;
+	padding: var(--semantic-dimension-space-padding-small);
+}

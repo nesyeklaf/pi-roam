@@ -25,7 +25,7 @@ import { afterwards, doAct, judge } from "./act-page.ts";
 import { addressOf, told } from "./address.ts";
 import { type Browsers, type BrowsersNow, BrowsersRegistry } from "./browsers.ts";
 import { clipPage } from "./clip.ts";
-import { Browser, type PageId } from "./contract.ts";
+import { type ActAnswer, Browser, type PageId } from "./contract.ts";
 import type { LivePage } from "./page.ts";
 import { readPage } from "./read-page.ts";
 import { pageSocketPath } from "./socket.ts";
@@ -184,40 +184,44 @@ export function serveBrowser(host: FacetHost<PiRoamPrincipal>): void {
 				read: async ({ page, read }, ctx) => {
 					const reached = await reach("read", ctx);
 					const live = agent ? await forAgent(page, reached) : await reached.browsers.live(session, page);
-					return readPage(live, read);
+					return inTime(readPage(live, read), { kind: "failed", reason: SILENT });
 				},
 				clip: async ({ page }, ctx) =>
 					clipPage(await (await people(agent, reach, ctx)).browsers.live(session, page)),
 				judge: async ({ act }, ctx) => {
 					const reached = await reach("use", ctx);
 					const page = act.do === "open" ? undefined : await forAgent(act.page, reached);
-					return judge(page, act, reached.browsers.pi);
+					return inTime(judge(page, act, reached.browsers.pi), { kind: "refused", reason: SILENT });
 				},
 				act: async ({ act, what, always }, ctx) => {
 					const reached = await reach("use", ctx);
 					const { browsers } = reached;
 					const target = act.do === "open" ? undefined : await forAgent(act.page, reached);
-					const now = await judge(target, act, browsers.pi);
+					const now = await inTime(judge(target, act, browsers.pi), { kind: "refused", reason: SILENT });
 					if (now.kind === "refused") return { kind: "failed", reason: now.reason };
 					if (now.what !== what || now.always !== always) return { kind: "failed", reason: CHANGED };
 					if (act.do === "open") {
 						const address = addressOf(act.url, browsers.pi);
 						if (address.kind === "refused") return { kind: "failed", reason: address.reason };
-						const page = await browsers.open(session, await projectOf(ctx), address.url, "agents");
-						return {
-							kind: "done",
-							text: `page ${page}: ${await afterwards(await browsers.live(session, page))}`,
+						const opened = async (): Promise<ActAnswer> => {
+							const page = await browsers.open(session, await projectOf(ctx), address.url, "agents");
+							const after = await afterwards(await browsers.live(session, page));
+							return { kind: "done", text: `page ${page}: ${after}` };
 						};
+						return inTime(opened(), UNSURE);
 					}
 					const page = await forAgent(act.page, reached);
 					if (act.do === "close") {
 						await browsers.close(session, act.page);
 						return { kind: "done", text: "closed" };
 					}
-					const why = await doAct(page, act, browsers.pi);
-					return why === undefined
-						? { kind: "done", text: await afterwards(page) }
-						: { kind: "failed", reason: why };
+					const acted = async (): Promise<ActAnswer> => {
+						const why = await doAct(page, act, browsers.pi);
+						return why === undefined
+							? { kind: "done", text: await afterwards(page) }
+							: { kind: "failed", reason: why };
+					};
+					return inTime(acted(), UNSURE);
 				},
 			};
 		},
@@ -228,6 +232,28 @@ export function serveBrowser(host: FacetHost<PiRoamPrincipal>): void {
 				),
 		},
 	);
+}
+
+/** How long a page may take to answer an agent: its own script can keep it from answering at all. */
+const ANSWER_MS = 20_000;
+
+const SILENT = `the page didn't answer within ${ANSWER_MS / 1_000} s: it is busy, or stuck in a script of its own`;
+
+/** An act that got no answer: it is not known whether it happened. */
+const UNSURE: ActAnswer = {
+	kind: "failed",
+	reason: `${SILENT}. What you did may still have happened: look at the page before doing it again.`,
+};
+
+/** What `asked` gives, or `late` when that takes too long: an agent's turn never waits on a page for good. */
+async function inTime<T>(asked: Promise<T>, late: NoInfer<T>): Promise<T> {
+	const { promise, resolve } = Promise.withResolvers<T>();
+	const timer = setTimeout(() => resolve(late), ANSWER_MS);
+	try {
+		return await Promise.race([asked, promise]);
+	} finally {
+		clearTimeout(timer);
+	}
 }
 
 const CHANGED = "the page changed after this was allowed: look at it again";

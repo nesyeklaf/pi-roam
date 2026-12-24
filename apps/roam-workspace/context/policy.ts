@@ -31,7 +31,8 @@ export const DEFAULT_POLICY: PolicyRules = { write: false, shell: true, tools: f
 export type Action =
 	| { readonly kind: "free" }
 	| { readonly kind: "read"; readonly path: string }
-	| { readonly kind: "write"; readonly path: string }
+	/** `replaces`: a whole file that is there is lost. `outside`: the file isn't in the folder the agent works in. */
+	| { readonly kind: "write"; readonly path: string; readonly replaces?: boolean; readonly outside?: boolean }
 	/** Writes into the person's notes; a private folder takes nothing, whatever the rules. */
 	| { readonly kind: "note" }
 	| { readonly kind: "run"; readonly command: string }
@@ -64,7 +65,8 @@ export function decide(rules: readonly PolicyRules[], action: Action): Decision 
 		case "write": {
 			const secret = secretPath(action.path);
 			if (secret !== undefined) return { kind: "ask", because: `it changes ${secret}` };
-			return allowed(rules, "write", "it changes a file");
+			const does = action.replaces ? "it replaces a whole file that is there" : "it changes a file";
+			return allowed(rules, "write", action.outside ? `${does}, outside the project's folder` : does);
 		}
 		case "note":
 			return allowed(rules, "write", "it writes a note");
@@ -145,6 +147,10 @@ export function actionOf(tool: string, args: Readonly<Record<string, unknown>>):
 			return { kind: "run", command: text("command") };
 		case "codemode":
 			// The calls a script makes pass the gate one by one.
+			return { kind: "free" };
+		case "handoff":
+		case "reply":
+			// The harness's own, named without a prefix: they work on the conversation alone.
 			return { kind: "free" };
 		case BROWSER_ACT:
 			return { kind: "browser", what: "", always: null };

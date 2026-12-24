@@ -13,7 +13,8 @@ import {
 	type SideOpenOptions,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useId, useMemo, useSyncExternalStore } from "react";
-import type { Mode } from "../contract.ts";
+import { pagesNow, pageView } from "../browser/pages-now.ts";
+import type { Mode, Preset } from "../contract.ts";
 import { fileOf, isEdited } from "../editor/open-files.ts";
 import {
 	type Arrangement,
@@ -23,10 +24,11 @@ import {
 	movedTo,
 	type OpenHow,
 	openView,
+	paneOf,
 	toggledZoom,
 	type View,
 } from "./layout.ts";
-import { firstArrangement, type Preset, presetArrangement, SURFACE } from "./presets.ts";
+import { firstArrangement, presetArrangement, presetWith, SURFACE } from "./presets.ts";
 import { Layouts, type SavedLayout, withoutSaved, withSaved } from "./project-layouts.ts";
 
 /** What changes the arrangement; one object while the project and the mode stay. */
@@ -39,6 +41,8 @@ export type ArrangementActions = {
 	zoom(): void;
 	/** A built-in layout, or the mode's first one when none is named. */
 	preset(name?: Preset): void;
+	/** A built-in layout, with what is open kept open. */
+	rearrange(name: Preset): void;
 	restore(layout: SavedLayout): void;
 	save(name: string): void;
 	forget(name: string): void;
@@ -65,13 +69,23 @@ export function useArrangement(project: WorkspaceId, mode: Mode) {
 			open: (view, how) => change((now) => openView(now, view, how)),
 			piece: (pane, piece) => change((now) => movedTo(now, pane, piece)),
 			zoom: () => change(toggledZoom),
-			preset: (name) => change(() => (name === undefined ? firstArrangement(mode) : presetArrangement(name))),
+			preset: (name) =>
+				change(() => withPage(name === undefined ? firstArrangement(mode) : presetArrangement(name))),
+			rearrange: (name) => change((now) => withPage(presetWith(name, now))),
 			restore: ({ arrangement }) => change(() => arrangement),
 			save: (name) => setLayouts((before) => withSaved(before, name, before[mode] ?? first)),
 			forget: (name) => setLayouts((before) => withoutSaved(before, name)),
 		};
 	}, [setLayouts, mode, first]);
 	return { arrangement: layouts[mode] ?? first, saved: layouts.saved, ready, act };
+}
+
+/** `now` with the session's last web page in a browser that shows none yet: a layout with a browser is for looking at it. */
+function withPage(now: Arrangement): Arrangement {
+	const page = [...pagesNow.all().keys()].at(-1);
+	return page === undefined || now.views[paneOf(pageView())] === undefined
+		? now
+		: openView(now, pageView(page), { focus: false });
 }
 
 /** What the workspace offers the views in it to open others (`useSessionSide`): a session view by its token, or a thing. */

@@ -21,6 +21,9 @@ import { MachineConnections, type MachineHost, reachMachine } from "@earendil-wo
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
 import type { VaultId, VaultNow, VaultPlace } from "./contract.ts";
+import { type Embeddings, ServerEmbedder } from "./embedder.ts";
+import { Meaning, type VectorCache } from "./meaning.ts";
+import { MeaningStore } from "./meaning-store.ts";
 import { VaultIndex } from "./vault-index.ts";
 
 /** How long an index stays after the last question, nobody watching it. */
@@ -38,8 +41,11 @@ const FILES_MAX = 50_000;
 /** How many files are read at once. */
 const AT_ONCE = 16;
 
-/** Where a vault is: its folder, and the workspace whose machines reach it. */
-export type VaultAt = VaultPlace & { readonly workspace: WorkspaceId };
+/** Where a vault is: its folder, the workspace whose machines reach it, and the model of its notes' meaning. */
+export type VaultAt = VaultPlace & {
+	readonly workspace: WorkspaceId;
+	readonly embeddings: Embeddings | null;
+};
 
 /** The vaults as the plugin's objects reach them: there, or restarting (a reload). */
 export type VaultsNow = { readonly kind: "live"; readonly vaults: Vaults } | { readonly kind: "restarting" };
@@ -60,15 +66,23 @@ export function serveVaults(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(VaultsObject, (_params, self) => {
 		const things = self.get(Things, {});
 		const connections = self.registry(MachineConnections);
+		const store = self.get(MeaningStore, {});
 		const published = self.writable<VaultsNow>(RESTARTING);
-		const vaults = new Vaults(async ({ workspace, machine }, context) => {
-			const host = await reachMachine(things, connections.value, workspace, machine, context);
-			if (host === undefined)
-				throw invalid("args", "knowledge: the vault's machine isn't there", {
-					message: messages.message("vaultNoMachine"),
-				});
-			return host;
-		});
+		const vaults = new Vaults(
+			async ({ workspace, machine }, context) => {
+				const host = await reachMachine(things, connections.value, workspace, machine, context);
+				if (host === undefined)
+					throw invalid("args", "knowledge: the vault's machine isn't there", {
+						message: messages.message("vaultNoMachine"),
+					});
+				return host;
+			},
+			(vault) => ({
+				all: () => store.vectors({ vault }, BACKGROUND_CONTEXT),
+				put: async (rows) => void (await store.put({ vault, rows: [...rows] }, BACKGROUND_CONTEXT)),
+				drop: async (hashes) => void (await store.drop({ vault, hashes: [...hashes] }, BACKGROUND_CONTEXT)),
+			}),
+		);
 		self.contribute(VaultsRegistry, published);
 		self.onLive(async (ctx) => {
 			published.set({ kind: "live", vaults });
@@ -89,9 +103,14 @@ export class Vaults {
 	readonly #watchers = new Map<VaultId, Set<(now: VaultNow) => void>>();
 	#revision = 0;
 	readonly #reach: (at: VaultAt, context: Context) => Promise<MachineHost>;
+	readonly #vectors: (vault: VaultId) => VectorCache;
 
-	constructor(reach: (at: VaultAt, context: Context) => Promise<MachineHost>) {
+	constructor(
+		reach: (at: VaultAt, context: Context) => Promise<MachineHost>,
+		vectors: (vault: VaultId) => VectorCache,
+	) {
 		this.#reach = reach;
+		this.#vectors = vectors;
 	}
 
 	/** Vault `vault` at `at`, its files read. */
@@ -143,10 +162,12 @@ export class Vaults {
 		const there = this.#open.get(vault);
 		if (there !== undefined && there.now.kind !== "failed") {
 			there.index.setPrivate(folders);
+			there.setModel(at.embeddings);
 			return there;
 		}
 		void there?.stop();
-		const open = new OpenVault(at.folder, () => this.#reach(at, BACKGROUND_CONTEXT), {
+		const open = new OpenVault(at, () => this.#reach(at, BACKGROUND_CONTEXT), {
+			vectors: () => this.#vectors(vault),
 			revision: () => ++this.#revision,
 			told: (now) => {
 				if (this.#open.get(vault) === open) for (const tell of this.#watchers.get(vault) ?? []) tell(now);
@@ -166,6 +187,7 @@ export type Watched = { readonly now: VaultNow; readonly stop: () => void };
 
 /** What an index tells the vaults: how it does, and that nobody asked for a while; and the number of its next change. */
 type Around = {
+	readonly vectors: () => VectorCache;
 	readonly revision: () => number;
 	readonly told: (now: VaultNow) => void;
 	readonly left: () => void;
@@ -179,6 +201,9 @@ class OpenVault {
 	now: VaultNow = { kind: "reading" };
 	readonly #folder: string;
 	readonly #around: Around;
+	#model: Embeddings | null;
+	#meaning: Meaning | undefined;
+	#revision = 0;
 	#changed = new Set<string>();
 	#settle: ReturnType<typeof setTimeout> | undefined;
 	#idle: ReturnType<typeof setTimeout> | undefined;
@@ -188,9 +213,10 @@ class OpenVault {
 	#more = false;
 	#stopped = false;
 
-	constructor(folder: string, reach: () => Promise<MachineHost>, around: Around) {
+	constructor({ folder, embeddings }: VaultAt, reach: () => Promise<MachineHost>, around: Around) {
 		this.#folder = folder;
 		this.#around = around;
+		this.#model = embeddings;
 		this.ready = this.#start(reach).catch((error: unknown) => {
 			this.#fail(error);
 			throw error;
@@ -202,6 +228,23 @@ class OpenVault {
 	touch(watched: boolean): void {
 		clearTimeout(this.#idle);
 		if (!watched && !this.#stopped) this.#idle = setTimeout(this.#around.left, IDLE_MS).unref();
+	}
+
+	/** The meaning of the notes, while a model is named. */
+	get meaning(): Meaning | undefined {
+		return this.#meaning;
+	}
+
+	/** Reads the notes' meaning with another model, or with none. */
+	setModel(model: Embeddings | null): void {
+		const [now, next] = [this.#model, model];
+		if (now === next || (now !== null && next !== null && now.url === next.url && now.model === next.model)) return;
+		this.#model = model;
+		this.#meaning?.stop();
+		this.#meaning = undefined;
+		if (this.now.kind !== "ready") return;
+		this.#mean();
+		this.#say();
 	}
 
 	/** Tells whoever watches that answers changed though no file did: which notes are private. */
@@ -219,6 +262,7 @@ class OpenVault {
 		this.#stopped = true;
 		clearTimeout(this.#settle);
 		clearTimeout(this.#idle);
+		this.#meaning?.stop();
 		await this.#unwatch?.();
 	}
 
@@ -334,7 +378,28 @@ class OpenVault {
 
 	#told(): void {
 		if (this.#stopped) return;
-		this.now = { kind: "ready", revision: this.#around.revision(), ...this.index.count("all"), more: this.#more };
+		this.#revision = this.#around.revision();
+		this.#mean();
+		this.#say();
+	}
+
+	/** Has the model read what changed, in the background. */
+	#mean(): void {
+		if (this.#model === null) return;
+		// How far the model is moves no revision: the answers by words stay the same.
+		this.#meaning ??= new Meaning(new ServerEmbedder(this.#model), this.#around.vectors(), () => this.#say());
+		this.#meaning.sync(this.index.texts());
+	}
+
+	#say(): void {
+		if (this.#stopped) return;
+		this.now = {
+			kind: "ready",
+			revision: this.#revision,
+			...this.index.count("all"),
+			more: this.#more,
+			meaning: this.#meaning?.now ?? { kind: "off" },
+		};
 		this.#around.told(this.now);
 	}
 

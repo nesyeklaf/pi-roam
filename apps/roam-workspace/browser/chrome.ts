@@ -18,6 +18,9 @@ export type Chrome = {
 	stop(): Promise<void>;
 };
 
+/** How long it may take until it speaks the protocol; one that never does is ended. */
+const START_MS = 30_000;
+
 /** How long it may take to end by itself. */
 const STOP_MS = 5_000;
 
@@ -66,6 +69,7 @@ export async function startChrome(
 	program: string,
 	profile: string,
 	onEvent: (event: CdpEvent) => void,
+	startMs = START_MS,
 ): Promise<Chrome> {
 	await mkdir(profile, { recursive: true, mode: 0o700 });
 	const child: ChildProcess = spawn(
@@ -98,7 +102,18 @@ export async function startChrome(
 	});
 	void ended.then(() => cdp.close());
 	// Answered once it speaks the protocol; one that can't start says why.
-	await Promise.race([cdp.call("Browser.getVersion"), failed.promise]);
+	const late = setTimeout(
+		() => failed.reject(new Error(`${program} started but doesn't answer after ${startMs / 1_000} s`)),
+		startMs,
+	);
+	try {
+		await Promise.race([cdp.call("Browser.getVersion"), failed.promise]);
+	} catch (error) {
+		child.kill("SIGKILL");
+		throw error;
+	} finally {
+		clearTimeout(late);
+	}
 	return {
 		cdp,
 		ended,

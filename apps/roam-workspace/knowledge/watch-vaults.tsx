@@ -46,6 +46,7 @@ export function WatchVaults({ session }: { readonly session: SessionId }) {
 						vault,
 						name,
 						privateFolders: data.privateFolders,
+						embeddings: data.embeddings,
 						now,
 						read: can.read,
 						write: can.write,

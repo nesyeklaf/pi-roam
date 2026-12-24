@@ -39,7 +39,7 @@ import {
 	Snapshots,
 	StateMention,
 } from "./refs.ts";
-import { formatRef, parseRef, type Ref, URI_MAX } from "./uri.ts";
+import { formatRef, noAddress, parseRef, type Ref, URI_MAX } from "./uri.ts";
 
 /** The agent's tool reading a reference. */
 export const READ_TOOL = agentTool(WorkspaceToolsKind.name, "read");
@@ -236,7 +236,7 @@ export function contextTools(
 			replay: "safe",
 			execute: async ({ uri, from = 1, lines = LINES_MAX }, api, context) => {
 				const ref = parseRef(uri);
-				if (ref === undefined) return failed(`${uri} is no workspace:// address`);
+				if (ref === undefined) return failed(noAddress(uri));
 				const open = harness();
 				const location = await open?.location(conversationKey(api.conversationId), context);
 				const env = location === undefined ? undefined : await open?.env(location, context);

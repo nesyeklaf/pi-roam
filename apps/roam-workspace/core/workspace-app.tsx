@@ -53,6 +53,7 @@ import { PublishShown } from "../context/publish-shown.tsx";
 import { SearchPage, SearchWorkspace } from "../context/search.tsx";
 import { type Mode, WorkspaceApp } from "../contract.ts";
 import type { Surface } from "../contract.web.ts";
+import { AnswerDesk } from "../desk/answer-desk.tsx";
 import { EditorCommands } from "../editor/editor-commands.tsx";
 import { fileKey, fileOf, openFiles } from "../editor/open-files.ts";
 import { type WorkspaceAround, WorkspaceContext } from "../editor/workspace-context.ts";
@@ -137,6 +138,7 @@ function SessionWorkspaceView({
 					page: (
 						<SearchPage
 							conversation={main}
+							location={location}
 							openSurface={({ surface, tabs }) => act.open({ surface, tabs, piece: [] }, { focus: true })}
 							session={session}
 							side={side}
@@ -176,6 +178,15 @@ function SessionWorkspaceView({
 							saved={saved}
 							zoomed={zoomedGroup(arrangement.tree) !== undefined}
 						/>
+						{!ready || surfaces === undefined ? null : (
+							<AnswerDesk
+								act={act}
+								arrangement={arrangement}
+								mode={mode}
+								session={session}
+								surfaces={surfaces}
+							/>
+						)}
 						{/* Drawn once the stored layout is read: the first one would flash, and a press then would replace it. */}
 						{!ready || surfaces === undefined ? null : (
 							<Grid

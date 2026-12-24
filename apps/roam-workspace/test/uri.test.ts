@@ -3,7 +3,15 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatRef, isFullRefPath, parseRef, type Ref, refLabel, refPath } from "../context/uri.ts";
+import { formatRef, isFullRefPath, noAddress, parseRef, type Ref, refLabel, refPath } from "../context/uri.ts";
+
+describe("what is no address", () => {
+	it("is told with the address it most likely meant", () => {
+		assert.match(noAddress("./web\\cart.js"), /a file is workspace:\/\/file\/web\/cart\.js$/);
+		assert.match(noAddress("C:\\a b\\c.md"), /a file is workspace:\/\/file\/C:\/a%20b\/c\.md$/);
+		for (const text of ["null", "http://a.b/c.js"]) assert.match(noAddress(text), /file\/src\/a\.ts$/);
+	});
+});
 
 describe("references", () => {
 	const refs: readonly (readonly [Ref, string])[] = [

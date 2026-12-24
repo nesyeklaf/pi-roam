@@ -222,3 +222,10 @@ function linesIn(fragment: string): Lines | undefined {
 	const to = found[2] === undefined ? from : Number(found[2]);
 	return to < from ? undefined : { from, to };
 }
+
+/** Why `text` names nothing, told to an agent with the address it most likely meant. */
+export function noAddress(text: string): string {
+	const path = text.replaceAll("\\", "/").replace(/^\.\//, "");
+	const meant = /^([A-Za-z]:\/)?[^:?#]+\.\w+$/.test(path) ? path : "src/a.ts";
+	return `${text} is no workspace:// address; a file is ${formatRef({ kind: "file", path: meant })}`;
+}

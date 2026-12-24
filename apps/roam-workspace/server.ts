@@ -14,6 +14,7 @@ import { DEFAULT_POLICY, PolicyRules } from "./context/policy.ts";
 import { SnapshotStore, serveSnapshots } from "./context/snapshots.ts";
 import { ActionApproval, PolicyKind, WORKSPACE_SWITCHES, WorkspaceToolsKind } from "./contract.ts";
 import { serveEditorFiles } from "./editor/files-server.ts";
+import { serveMeaningStore } from "./knowledge/meaning-store.ts";
 import { serveKnowledge } from "./knowledge/vault-server.ts";
 import { serveVaultStore } from "./knowledge/vault-store.ts";
 import { serveVaults } from "./knowledge/vaults.ts";
@@ -38,6 +39,7 @@ export default defineFacet((host, self) => {
 	serveBrowser(host);
 	servePageSocket(host);
 	serveVaultStore(host);
+	serveMeaningStore(host);
 	serveVaults(host);
 	serveKnowledge(host);
 	self.contribute(SessionRemoved, async (session, ctx) => {

@@ -1,15 +1,16 @@
 // The layouts a workspace starts from, each built of the same surfaces: named by their ids, so one whose plugin isn't there
 // is left out of the grid and comes with it later. Plain data and one pure function.
 
-import type { PaneGroupId, PaneId, PaneNode } from "@earendil-works/pi-roam/v1/web/layout";
-import type { Mode } from "../contract.ts";
-import { type Arrangement, CHAT, paneOf, type View } from "./layout.ts";
-
-/** The built-in layouts of Workspace Mode, in the order the menu shows them. */
-export const PRESETS = ["development", "research", "debugging", "knowledge"] as const;
-
-/** A built-in layout's name (see `PRESETS`). */
-export type Preset = (typeof PRESETS)[number];
+import {
+	activatePane,
+	groupOf,
+	groupsOf,
+	type PaneGroupId,
+	type PaneId,
+	type PaneNode,
+} from "@earendil-works/pi-roam/v1/web/layout";
+import type { Mode, Preset } from "../contract.ts";
+import { type Arrangement, CHAT, openView, paneOf, type View } from "./layout.ts";
 
 /** The surfaces the layouts name, by what they are for. */
 export const SURFACE = {
@@ -135,6 +136,25 @@ export function presetArrangement(name: Preset | "review"): Arrangement {
 	};
 	const tree = build(LAYOUTS[name]);
 	return { tree, views, focused: CHAT };
+}
+
+/**
+ * Built-in layout `name` with what `now` has open: every tab in it. What the layout itself shows stays in sight, so a tab
+ * comes in sight only where the layout shows its surface, those in sight now before the others.
+ */
+export function presetWith(name: Preset, now: Arrangement): Arrangement {
+	const inSight = new Set(groupsOf(now.tree).map(({ active }) => active));
+	const open = (Object.entries(now.views) as [PaneId, View][]).filter(
+		([, view]) => view.tabs === "each" && view.piece.length > 0,
+	);
+	return open
+		.sort(([a], [b]) => Number(inSight.has(a)) - Number(inSight.has(b)))
+		.reduce((before, [pane, view]) => {
+			const next = openView(before, view, { focus: false });
+			const active = groupOf(next.tree, pane)?.active;
+			const same = active !== undefined && active !== null && next.views[active]?.surface === view.surface;
+			return same ? { ...next, tree: activatePane(next.tree, pane) } : next;
+		}, presetArrangement(name));
 }
 
 /** What mode `mode` shows before the person arranged anything. */

@@ -6,7 +6,7 @@
 // swaps a link between this check and the tool's own read isn't caught.
 
 import type { Context, JsonValue, RequestId, SessionId } from "@earendil-works/pi-roam/v1";
-import { SessionRequestWrites } from "@earendil-works/pi-roam/v1";
+import { resolvedPath, SessionRequestWrites } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
 	CompactionTask,
@@ -25,6 +25,7 @@ import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { actOf } from "../browser/browser-tools.ts";
 import { Browser } from "../browser/contract.ts";
 import { ActionApproval } from "../contract.ts";
+import { below } from "../knowledge/vault-index.ts";
 import { workspacePlugin } from "../plugin.ts";
 import { type Action, actionOf, type Decision, decide, type PolicyRules } from "./policy.ts";
 import { secretPath } from "./secrets.ts";
@@ -92,7 +93,7 @@ async function gate(
 	context: Context,
 	{ session, rules, harness, passes }: Held,
 ): Promise<Awaited<ReturnType<BeforeTool>>> {
-	const action = await resolved(actionOf(call.name, call.arguments), call.arguments, {
+	const action = await resolved(call.name, actionOf(call.name, call.arguments), call.arguments, {
 		session,
 		open: harness(),
 		conversation: api.conversationId,
@@ -161,6 +162,7 @@ const secretHooks: NonNullable<Extension["hooks"]> = [
 
 /** `action` with a file's path resolved on the machine conversation `conversation` works on; a new file by its folder. */
 async function resolved(
+	tool: string,
 	action: Action,
 	args: Readonly<Record<string, unknown>>,
 	{ session, open, conversation, context }: Around,
@@ -173,7 +175,17 @@ async function resolved(
 	const env = location === undefined ? undefined : await open.env(location, context);
 	if (env === undefined) return action;
 	const real = await env.canonicalPath(action.path, context);
-	return real.ok ? { ...action, path: real.value } : action;
+	const path = real.ok ? real.value : action.path;
+	if (action.kind === "read" || location === undefined) return { ...action, path };
+	const [folder, there] = await Promise.all([env.canonicalPath(location.folder, context), env.exists(path, context)]);
+	const root = folder.ok ? folder.value : location.folder;
+	return {
+		...action,
+		path,
+		// A look that failed counts as the worse case: the person reads a warning too many, never one too few.
+		replaces: tool === "write" && (!there.ok || there.value),
+		outside: !below((resolvedPath(root, path) ?? path).replaceAll("\\", "/"), [root.replaceAll("\\", "/")]),
+	};
 }
 
 /** Where a call is made. */
@@ -203,7 +215,9 @@ function shownOf(tool: string, action: Action, args: Readonly<Record<string, unk
 			return "";
 		case "write": {
 			const { path: _path, ...change } = args;
-			return `${tool === "edit" ? "Edit" : "Write"} ${action.path}\n\n${changeText(change)}`;
+			const does = tool === "edit" ? "Edit" : action.replaces ? "Replace the whole file" : "Write";
+			const where = action.outside ? " (outside the project's folder)" : "";
+			return `${does} ${action.path}${where}\n\n${changeText(change)}`;
 		}
 		case "note":
 			return noteText(args);

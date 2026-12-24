@@ -16,8 +16,18 @@ export const MODES = ["workspace", "review"] as const;
 /** One of the app's modes (see `MODES`). Chat Mode is the coding app, none of this app's. */
 export type Mode = (typeof MODES)[number];
 
+/** The built-in layouts of Workspace Mode, in the order the menu shows them. */
+export const PRESETS = ["development", "research", "debugging", "knowledge"] as const;
+
+/** A built-in layout's name (see `PRESETS`). */
+export type Preset = (typeof PRESETS)[number];
+
 /** The agents' workspace tools, one switch each. */
 export const WORKSPACE_SWITCHES = [
+	"inspect",
+	"search",
+	"open",
+	"layout",
 	"read",
 	"browser-inspect",
 	"browser-act",

@@ -2,9 +2,13 @@
 // read and never get, and that they act only after a person or a rule let them, also when a page tells them to.
 
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { type Ctx, type PiRoamPrincipal, Request, type SessionId, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { BROWSER_SKIP, callAnswer, within } from "@earendil-works/pi-roam/v1/testing";
+import { findChrome, startChrome } from "../browser/chrome.ts";
 import { Browser, type PageAnswer, type PageId, type PageRead, type PageRow } from "../browser/contract.ts";
 import { PolicyKind } from "../contract.ts";
 import { noteFacts } from "../knowledge/note-facts.ts";
@@ -92,6 +96,32 @@ describe("the workspace's browser", { skip: BROWSER_SKIP }, () => {
 		await browser(session, (b, ctx) =>
 			b.go({ page, to: { kind: "address", text: `${web.at}/article#:~:text=x` } }, ctx),
 		);
+	});
+
+	it("answers an agent also when a page is stuck or its server never answers", async () => {
+		const session = await sessionOfScript("Done.");
+		const { page } = await opened(session, "/stuck");
+		await new Promise((done) => setTimeout(done, 2_000));
+		const never = `${web.at}/never`;
+		const [stuck, slow] = await Promise.all([
+			read(session, page, { what: "page" }),
+			browser(session, (b, ctx) =>
+				b.act({ act: { do: "open", url: never }, what: `Open ${never} in the browser`, always: null }, ctx),
+			),
+		]);
+		assert.match(JSON.stringify(stuck), /failed.*didn't answer within 20 s/);
+		assert.match(JSON.stringify(slow), /failed.*may still have happened/);
+		assert.equal((await read(session, page, { what: "console" })).kind, "text");
+	});
+
+	it("ends a browser that starts and never answers", async () => {
+		const profile = await mkdtemp(join(tmpdir(), "roam-browser-"));
+		await assert.rejects(
+			startChrome(findChrome()!, profile, () => {}, 1),
+			/doesn't answer after 0.001 s/,
+		);
+		// Windows keeps the folder of a program that still runs.
+		await rm(profile, { recursive: true, maxRetries: 20, retryDelay: 200 });
 	});
 
 	const allow = async (rules: { browser: boolean }) =>

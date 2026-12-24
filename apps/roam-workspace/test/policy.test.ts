@@ -84,6 +84,10 @@ describe("decisions", () => {
 	it("ask for a write until a rule allows it, for a secret always", () => {
 		assert.equal(decide([DEFAULT_POLICY], { kind: "write", path: "a.ts" }).kind, "ask");
 		assert.equal(decide([FREE], { kind: "write", path: "a.ts" }).kind, "allow");
+		assert.deepEqual(decide([DEFAULT_POLICY], { kind: "write", path: "/x/a.ts", replaces: true, outside: true }), {
+			kind: "ask",
+			because: "it replaces a whole file that is there, outside the project's folder",
+		});
 		assert.equal(decide([FREE], { kind: "write", path: ".env" }).kind, "ask");
 	});
 
@@ -98,6 +102,8 @@ describe("decisions", () => {
 	});
 
 	it("know Pi's own tools from others'", () => {
+		assert.equal(actionOf("handoff", {}).kind, "free");
+		assert.equal(actionOf("reply", {}).kind, "free");
 		assert.equal(actionOf("mcp__github__create_issue", {}).kind, "tool");
 		assert.equal(actionOf("acme__mail__tools__send", {}).kind, "tool");
 		assert.equal(actionOf("pi__markdown_documents__document__write", {}).kind, "free");

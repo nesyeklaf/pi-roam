@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import "@earendil-works/pi-roam/v1/testing/component";
 import { groupOf, groupsOf, type PaneId, panesOf } from "@earendil-works/pi-roam/v1/web/layout";
+import { PRESETS } from "../contract.ts";
 import {
 	type Arrangement,
 	CHAT,
@@ -17,7 +18,7 @@ import {
 	toggledZoom,
 	type View,
 } from "../core/layout.ts";
-import { PRESETS, presetArrangement } from "../core/presets.ts";
+import { presetArrangement, presetWith, SURFACE } from "../core/presets.ts";
 import { NO_LAYOUTS, parseLayouts, withoutSaved, withSaved } from "../core/project-layouts.ts";
 
 const one = (surface: string, ...piece: string[]): View => ({ surface, tabs: "one", piece });
@@ -124,6 +125,23 @@ describe("the built-in layouts", () => {
 			assert.deepEqual(new Set(panes), new Set([CHAT, ...Object.keys(preset.views)]));
 			assert.deepEqual(parseArrangement(JSON.parse(JSON.stringify(preset))), preset);
 		});
+});
+
+describe("a built-in layout with what is open", () => {
+	it("keeps every tab, and in sight what the layout is for", () => {
+		const edited = (name: string): View => ({ surface: SURFACE.editor, tabs: "each", piece: [name] });
+		const [a, b] = [edited("a.ts"), edited("b.ts")];
+		const now = openView(openView(presetArrangement("development"), a, { focus: true }), b, { focus: true });
+		const research = presetWith("research", now);
+		assert.ok([a, b].every((view) => panesOf(research.tree).includes(paneOf(view))));
+		const shown = groupsOf(presetArrangement("research").tree).map(({ active }) => active);
+		assert.deepEqual(
+			groupsOf(research.tree).map(({ active }) => active),
+			shown,
+		);
+		const back = presetWith("development", focusPane(now, paneOf(a)));
+		assert.equal(groupWith(back, paneOf(a)).active, paneOf(a), "the file worked on, not the last opened");
+	});
 });
 
 describe("stored layouts", () => {

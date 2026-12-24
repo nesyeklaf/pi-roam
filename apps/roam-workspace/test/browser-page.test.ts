@@ -93,6 +93,12 @@ describe("the workspace's browser on the page", { skip: BROWSER_SKIP }, () => {
 			await w.page.open(w.at());
 			await w.b.wait(shows(`${READY} ${SHOWN}`));
 			await w.b.wait(`document.querySelector("[data-workspace-address]").value.includes("/did/typed")`);
+			// Another layout with a browser shows the page that is open, not an empty one.
+			await w.b.click("[data-workspace-layouts]");
+			await w.b.click('[data-workspace-preset="debugging"]');
+			await w.b.wait(shows("[data-workspace-terminal-new]"));
+			await w.b.wait(shows(`${READY} ${SHOWN}`));
+			await w.b.wait(`document.querySelector("[data-workspace-address]").value.includes("/did/typed")`);
 		}));
 
 	it("takes an element, the console and a picture along with the message", () =>

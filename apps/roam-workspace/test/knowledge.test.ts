@@ -161,6 +161,7 @@ describe("a vault for the agents", () => {
 			query({ what: "tags" }),
 		);
 		assert.ok(said.includes("Beta.md") && said.includes("topic/one"), said);
+		assert.match(said, /workspace:\/\/file\/\S+\/notes\/Beta\.md/);
 		assert.match(said, /There is no note Diary/);
 		assert.doesNotMatch(said, /Private|hidden|diary text/);
 	});

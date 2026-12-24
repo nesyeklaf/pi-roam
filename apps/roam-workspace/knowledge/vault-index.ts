@@ -157,6 +157,18 @@ export class VaultIndex {
 		};
 	}
 
+	/** The notes whose text is kept, for finding them by meaning: private ones too, and told apart when they are found. */
+	texts(): readonly { readonly path: string; readonly name: string; readonly text: string }[] {
+		return [...this.#notes.values()].flatMap(({ path, facts, written }) =>
+			written === undefined ? [] : [{ path, name: facts.name, text: written }],
+		);
+	}
+
+	/** The note at `path` as a list of them shows it. */
+	row(path: string, sees: Sees): NoteRow | undefined {
+		return this.has(path, sees) ? this.#row(this.#notes.get(path)!) : undefined;
+	}
+
 	/** Every tag with how many notes have it, tags above included, by name. */
 	tags(sees: Sees): readonly { readonly tag: string; readonly notes: number }[] {
 		const counts = new Map<string, { tag: string; notes: number }>();

@@ -63,7 +63,7 @@ a screencast. WebView2 embedding was rejected (D-003).
 
 ## 4. Pi Roam core changes
 
-C0, C1 and C2 are applied, one commit each.
+C0 to C3 are applied, one commit each.
 `composer.test.ts` passes in WSL with C2; on Windows 3 of its 25 cases fail with and without it.
 
 | Id | Files | Why the plugin API is not enough | Size | State |
@@ -88,6 +88,8 @@ apps/roam-workspace/            the plugin eysen.workspace, one plugin, installe
   context/    uris, awareness, context bar, snapshots, policy, search
   surfaces/   the chat, and things opened from it
   editor/     terminal/  browser/  knowledge/   one folder per surface, with its server part and agent tools
+  desk/       the agent at the person's workspace: see, open, arrange
+  search/     one search over all surfaces, for agents
   test/
 ```
 
@@ -114,6 +116,13 @@ People hold `Browser` for state and calls, and a socket for pictures and input. 
 **Knowledge (built).** A vault is a thing with a folder. `Vaults` holds one `VaultIndex` per vault in use; every question names who asks, and an
 agent gets the notes outside the private folders alone. `vaultsNow` tells the page which open file is a note, whose, and whether it is
 private. The editor and the index read a note with one grammar (`note-grammar.ts`).
+
+**Desk (built).** The agent's `inspect`, `open` and `layout` are answered by the page the person used last, through an object on the session's worker
+that passes the act on and waits for what the page did. No page open: the tool says nobody sees the workspace.
+
+**Search (built).** `workspace.search` asks each place for itself, at most 20 s each: a place that fails is named and the others
+answer. Notes are also found by meaning: `Meaning` cuts them into passages and asks an `Embedder` in the background, and vectors are kept
+by a passage's hash. An embeddings server is only accepted on this device (D-025).
 
 ## 6. Contracts
 

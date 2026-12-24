@@ -1,14 +1,14 @@
 // What the page knows of the vaults the session shown has, kept while it lives, so the editor, the notes and the context
 // ask one place whether a file is a note, whose, and whether the agents may see it. Written by `watch-vaults.tsx` alone.
 
-import { appendedPath, pathBelow } from "@earendil-works/pi-roam/v1";
+import { appendedPath, pathBelow, type Static } from "@earendil-works/pi-roam/v1";
 import type { Held } from "@earendil-works/pi-roam/v1/web";
 import type { FileAt } from "../editor/open-files.ts";
-import type { VaultId, VaultKind, VaultNow, VaultPlace } from "./contract.ts";
+import type { Embeddings, VaultId, VaultKind, VaultNow, VaultPlace } from "./contract.ts";
 import { below } from "./vault-index.ts";
 
 /** What the page reads of a vault. */
-export const VAULT_READ = ["place", "privateFolders"] as const;
+export const VAULT_READ = ["place", "privateFolders", "embeddings"] as const;
 
 /** A vault as the page holds it. */
 export type HeldVault = Held<typeof VaultKind.contract, typeof VAULT_READ>;
@@ -18,6 +18,7 @@ export type PageVault = VaultPlace & {
 	readonly vault: VaultId;
 	readonly name: string;
 	readonly privateFolders: readonly string[];
+	readonly embeddings: Static<typeof Embeddings> | null;
 	/** How its index does; `undefined` while nothing is known. */
 	readonly now: VaultNow | undefined;
 	readonly read: NonNullable<HeldVault["can"]["read"]>;

@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 
-**Now:** phases 00 to 06 are done.
-**Next step:** phase 07 (search and orchestration).
+**Now:** all phases are done and committed. Nothing is pushed or installed in the owner's Pi.
+**Next step:** the owner's: try it, then decide about C5, installing and pushing.
 
 | Phase | State |
 | --- | --- |
@@ -14,7 +14,7 @@ Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 | [04 Terminal](phases/phase-04-terminal.md) | done |
 | [05 Browser](phases/phase-05-browser.md) | done |
 | [06 Knowledge](phases/phase-06-pkm.md) | done |
-| [07 Intelligence](phases/phase-07-intelligence.md) | not started |
+| [07 Intelligence](phases/phase-07-intelligence.md) | done |
 
 ## Resume in a fresh session
 
@@ -32,3 +32,5 @@ Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 - The existing test suite is red on Windows without our changes; it runs in WSL (D-011).
 - **Owner:** C5 (D-014), a small core change so a mentioned secret is never read at all. Proposed, not needed to go on.
 - Not measured: the browser stream over a slow or remote link.
+- Not run with a real model: the context budget (scenario 2). Not tried by a person, on a real phone, or with the owner's own vault.
+- Live runs get a home of their own, and a script never says yes to everything (phase 07, incident).

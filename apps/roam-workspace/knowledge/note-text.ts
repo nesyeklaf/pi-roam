@@ -1,6 +1,7 @@
 // The texts and names of the notes Pi makes: daily notes by the vault's own Obsidian settings, clips of web pages and
 // decision records. Pure.
 
+import { appendedPath } from "@earendil-works/pi-roam/v1";
 import { stringify } from "yaml";
 import type { NewNote } from "./contract.ts";
 
@@ -149,6 +150,11 @@ export function localTime(now: Date): string {
 
 function two(n: number): string {
 	return String(n).padStart(2, "0");
+}
+
+/** The full path of the note at `path` in the vault at `folder`. */
+export function fullPathIn(folder: string, path: string): string {
+	return appendedPath(folder, path) ?? path;
 }
 
 /** The name of the folder at full path `folder`: what a vault is called. */

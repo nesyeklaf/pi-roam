@@ -88,6 +88,10 @@ export default defineFacet((host, self) => {
 		labels: {
 			read: { label: messages.message("toolRead") },
 			"browser-inspect": { label: messages.message("toolBrowserInspect") },
+			inspect: { label: messages.message("toolInspect") },
+			search: { label: messages.message("toolSearch") },
+			open: { label: messages.message("toolOpen") },
+			layout: { label: messages.message("toolLayout") },
 			"knowledge-query": { label: messages.message("toolKnowledgeQuery") },
 			"knowledge-write": { label: messages.message("toolKnowledgeWrite") },
 			"browser-act": { label: messages.message("toolBrowserAct"), line: messages.message("toolBrowserActLine") },

@@ -3,6 +3,7 @@
 
 import {
 	allow,
+	arr,
 	constant,
 	deny,
 	EpochMs,
@@ -77,6 +78,12 @@ export const SnapshotId = str({ min: 36, max: 36 });
 /** How many snapshots a session keeps: past it the oldest go. */
 export const SNAPSHOTS_MAX = 100;
 
+/** A search of the snapshots. */
+export const SnapshotQuery = obj({ query: str({ min: 1, max: 500 }), limit: int({ min: 1, max: 50 }) });
+
+/** A snapshot found: what it was taken of, and the line. */
+export const SnapshotHit = obj({ id: SnapshotId, uri: str(), quote: str() });
+
 /** A session's snapshots, written and read by its own worker: a message's expansion takes them, the agent's tool reads them. */
 export const Snapshots = workspacePlugin.remote("snapshots", {
 	version: 1,
@@ -87,6 +94,8 @@ export const Snapshots = workspacePlugin.remote("snapshots", {
 	methods: {
 		put: method(Snapshot, SnapshotId),
 		get: method(obj({ id: SnapshotId }), union([Snapshot, nul()])),
+		/** The snapshots with a line holding every word of `query`, the newest first. */
+		search: method(SnapshotQuery, arr(SnapshotHit)),
 	},
 });
 

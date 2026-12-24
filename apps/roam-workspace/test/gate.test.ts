@@ -5,8 +5,8 @@
 
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { type Ctx, type PiRoamPrincipal, Request, withTicks } from "@earendil-works/pi-roam/v1";
 import { mentionPart } from "@earendil-works/pi-roam/v1/mentions";
@@ -39,6 +39,31 @@ describe("workspace permissions", () => {
 		await as(async (ctx) => (await ctx.get(Request, { request })).answer!({ answer: { allow: true } }, ctx));
 		await answered;
 		assert.equal(await readFile(join(at.folder, "new.txt"), "utf8"), "hello");
+	});
+
+	it("say when a write replaces a file, and when it is outside the project's folder", async () => {
+		const outside = join(dirname(at.folder), `outside-${basename(at.folder)}.txt`);
+		await writeFile(outside, "the person's own");
+		try {
+			for (const [path, says] of [
+				["new.txt", /"Write (?!.*outside)/],
+				["main.ts", /"Replace the whole file (?!.*outside)/],
+				[outside, /"Replace the whole file .*\(outside the project's folder\)/],
+			] as const) {
+				const session = await sessionOfScript(callAnswer("write", { path, content: "hello" }), "Done.");
+				const answered = send(session, "Go.");
+				const request = await asked();
+				await as(async (ctx) => {
+					const open = await ctx.get(Request, { request });
+					assert.match(JSON.stringify((await open.read!({}, ctx)).input), says);
+					await open.decline!({}, ctx);
+				});
+				await answered;
+			}
+			assert.equal(await readFile(outside, "utf8"), "the person's own");
+		} finally {
+			await rm(outside, { force: true });
+		}
 	});
 
 	it("refuse a write a person declines", async () => {

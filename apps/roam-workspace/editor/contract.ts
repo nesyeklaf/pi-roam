@@ -96,6 +96,18 @@ export const TreeFolder = workspacePlugin.remote("tree-folder", {
 	state: { folder: whileFollowed(FolderNow) },
 	methods: {
 		refresh: method(obj({})),
+		/** The lines holding every word of `query` in the files here and below, without what Git ignores and without secrets. */
+		search: method(
+			obj({ query: str({ min: 1, max: 500 }) }),
+			union([
+				obj({
+					kind: lit("found"),
+					lines: arr(obj({ path: str(), line: int(), text: str() })),
+					partial: bool(),
+				}),
+				obj({ kind: lit("none"), why: str() }),
+			]),
+		),
 		/** Makes an empty file or a folder here; refused when the name is taken. */
 		make: method(
 			obj({ name: str({ min: 1, max: 255, pattern: "^(?!\\.\\.?$)[^/\\\\\\x00]+$" }), folder: bool() }),

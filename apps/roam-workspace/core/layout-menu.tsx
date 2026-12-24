@@ -14,9 +14,9 @@ import {
 import { TitleBarItem } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useState } from "react";
 import type { Mode } from "../contract.ts";
+import { PRESETS, type Preset } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
-import { PRESETS, type Preset } from "./presets.ts";
 import type { SavedLayout } from "./project-layouts.ts";
 import type { ArrangementActions } from "./use-arrangement.ts";
 

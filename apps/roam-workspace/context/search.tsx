@@ -4,7 +4,7 @@
 
 import { SearchDialog } from "@earendil-works/elanor-react";
 import type { JsonValue, MessageData, SessionId, TableItem } from "@earendil-works/pi-roam/v1";
-import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { ConversationKey, Location } from "@earendil-works/pi-roam/v1/harness";
 import { type MentionWhere, rankLabel } from "@earendil-works/pi-roam/v1/mentions";
 import {
 	type Command,
@@ -32,6 +32,7 @@ import { type ComponentType, memo, useCallback, useMemo } from "react";
 import type { Surface } from "../contract.web.ts";
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
+import { INSIDE_MIN, SearchInside } from "../search/search-inside.tsx";
 
 /** Search workspace: a ⌘K page, also offered for what was typed there. */
 export const SearchWorkspace: Command = {
@@ -49,13 +50,15 @@ export const SearchWorkspace: Command = {
 export type SearchPageProps = {
 	readonly session: SessionId;
 	readonly conversation: ConversationKey | undefined;
+	/** Where the conversation works. */
+	readonly location: Location | undefined;
 	readonly surfaces: readonly Surface[];
 	readonly side: SessionSide;
 	readonly openSurface: (surface: Surface) => void;
 };
 
 /** The page: views by their title, then each source's group once something is typed. */
-export function SearchPage({ session, conversation, surfaces, side, openSurface }: SearchPageProps) {
+export function SearchPage({ session, conversation, location, surfaces, side, openSurface }: SearchPageProps) {
 	const { t } = useMessages(messages);
 	const text = useMessageText();
 	const query = useCommandMenuQuery().trim();
@@ -79,7 +82,15 @@ export function SearchPage({ session, conversation, surfaces, side, openSurface 
 				</CommandGroup>
 			)}
 			{query === "" ? null : (
-				<Results none={views.length === 0 ? t("searchNothing") : ""} query={query} side={side} where={where} />
+				<>
+					<Results
+						none={views.length === 0 ? t(query.length < INSIDE_MIN ? "searchNothing" : "searchNoName") : ""}
+						query={query}
+						side={side}
+						where={where}
+					/>
+					<SearchInside location={location} query={query} session={session} side={side} />
+				</>
 			)}
 		</>
 	);

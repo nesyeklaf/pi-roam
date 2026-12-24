@@ -28,6 +28,7 @@ import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { callerOfPrincipal, Things } from "@earendil-works/pi-roam/v1/server";
 import { MachineConnections, type MachineHost, reachMachine } from "@earendil-works/pi-roam/v1/server/environments";
 import { foldersNow, PlaceFoldersOf, placeAccess, reachablePath } from "@earendil-works/pi-roam/v1/server/files";
+import { searchFileText } from "../search/file-text.ts";
 import {
 	EDIT_MAX,
 	type FileAdmitted,
@@ -106,6 +107,11 @@ export function serveEditorFiles(host: FacetHost<PiRoamPrincipal>): void {
 			return {
 				folder: self.follow(asked, (_asked, observer, ctx) => watched(reach, folderNow, sameFolder, observer, ctx)),
 				refresh: again,
+				search: async ({ query }, ctx) => {
+					const { host: at, path } = await reach(ctx);
+					const found = await searchFileText(at.env, path, query, ctx);
+					return found.kind === "none" ? found : { ...found, lines: [...found.lines] };
+				},
 				make: async ({ name, folder }, ctx) => {
 					if (admitted.access !== "use") throw invalid("args", "editor: making a file needs Use on the machine");
 					const { host: at, path } = await reach(ctx);

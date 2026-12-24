@@ -1,6 +1,7 @@
 // The snapshots' store on the server: a session's rows, the oldest dropped past `SNAPSHOTS_MAX`, all gone with the session.
 
 import {
+	arr,
 	EpochMs,
 	eq,
 	type FacetHost,
@@ -15,7 +16,8 @@ import {
 	uuidv7,
 } from "@earendil-works/pi-roam/v1";
 import { workspacePlugin } from "../plugin.ts";
-import { ownWorker, SNAPSHOTS_MAX, Snapshot, SnapshotId, Snapshots } from "./refs.ts";
+import { wordsIn } from "../search/file-text.ts";
+import { ownWorker, SNAPSHOTS_MAX, Snapshot, SnapshotHit, SnapshotId, SnapshotQuery, Snapshots } from "./refs.ts";
 
 /** Every session's snapshots. An id is made in the order of time, so a session's first row is its oldest. */
 const Rows = workspacePlugin.table("snapshots", {
@@ -32,6 +34,7 @@ export const SnapshotStore = workspacePlugin.local("snapshot-store", {
 	members: {
 		put: method(obj({ session: SessionId, snapshot: Snapshot }), SnapshotId),
 		get: method(obj({ session: SessionId, id: SnapshotId }), union([Snapshot, nul()])),
+		search: method(obj({ session: SessionId, asked: SnapshotQuery }), arr(SnapshotHit)),
 		clear: method(obj({ session: SessionId })),
 	},
 });
@@ -59,6 +62,23 @@ export function serveSnapshots(host: FacetHost<PiRoamPrincipal>): void {
 					const row = await tx.get(rows, { session, id });
 					return row === undefined ? null : { uri: row.uri, taken: row.taken, hash: row.hash, text: row.text };
 				}, ctx),
+			search: ({ session, asked: { query: text, limit } }, ctx) =>
+				self.tx(async (tx) => {
+					const words = wordsIn(text).map((word) => word.toLowerCase());
+					const found: { id: string; uri: string; quote: string }[] = [];
+					const newestFirst = query(Rows)
+						.where((row) => eq(row.session, session))
+						.orderBy((row) => row.id, "desc");
+					for await (const row of tx.rows(rows, newestFirst)) {
+						if (found.length >= limit) break;
+						const line = row.text.split("\n").find((each) => {
+							const own = each.toLowerCase();
+							return words.every((word) => own.includes(word));
+						});
+						if (line !== undefined) found.push({ id: row.id, uri: row.uri, quote: line.trim().slice(0, 240) });
+					}
+					return found;
+				}, ctx),
 			clear: ({ session }, ctx) =>
 				self.tx(async (tx) => {
 					tx.deleteWhere(rows, (row) => eq(row.session, session));
@@ -73,6 +93,7 @@ export function serveSnapshots(host: FacetHost<PiRoamPrincipal>): void {
 			return {
 				put: (snapshot, ctx) => store.put({ session, snapshot }, ctx),
 				get: ({ id }, ctx) => store.get({ session, id }, ctx),
+				search: (asked, ctx) => store.search({ session, asked }, ctx),
 			};
 		},
 		{ admit: ownWorker },

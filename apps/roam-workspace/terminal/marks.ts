@@ -171,7 +171,7 @@ export function isMarked(terminal: TerminalId, output: string): boolean {
 }
 
 /** What a terminal printed, as text: its commands, or everything where its shell prints no marks. */
-export function terminalText(reader: MarkReader): string {
+export function terminalText(reader: Pick<MarkReader, "marked" | "commands" | "all">): string {
 	return reader.marked ? reader.commands.map(commandText).join("\n\n") : plainText(reader.all).trim();
 }
 

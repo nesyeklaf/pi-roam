@@ -118,3 +118,12 @@ setting says so where it is made.
 ## D-024 A vault is added by a person
 2026-12-24. Accepted. Whoever may read the vault reads its notes, so only a person who may use its machine adds it. Agents write notes through
 the gate like any other file, and only where the machine is open to them.
+
+## D-025 Meaning comes from a model server on this device
+2026-12-24. Accepted. Pi ships no embedding model. A person names a server on this device; other addresses and redirects are refused, so no
+note leaves the machine. Rejected for now: a model run inside Pi (a native package per platform), cloud embeddings (deferred by the
+owner; another `Embedder` would add them). Without a server the search is by words and links.
+
+## D-026 An agent never waits for a page without end
+2026-12-24. Accepted. Reading or acting on a web page gives up after 20 s. An act that got no answer is reported as "may still have
+happened", so the agent looks before it repeats it.
