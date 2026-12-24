@@ -2,8 +2,9 @@
 
 Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 
-**Now:** all phases are done and committed. Nothing is pushed or installed in the owner's Pi.
-**Next step:** the owner's: try it, then decide about C5, installing and pushing.
+**Now:** all phases are done and committed, nothing is pushed. The owner tries it in a second Pi (`--pi workspace`, port 8800, run from this
+checkout, reached over Tailscale Serve): a copy of his main Pi without its logins and without the session that was running. The main Pi (1.10.0) is unchanged.
+**Next step:** the owner's: try it, then decide about C5, moving the main Pi over and pushing.
 
 | Phase | State |
 | --- | --- |
