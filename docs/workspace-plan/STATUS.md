@@ -1,10 +1,13 @@
 # Status
 
-Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
+Updated: 2026-12-24. Branch: `feat/eysen-workspace` on `nesyeklaf/pi-roam`.
 
 **Now:** the owner tried phases 01 to 07 in a second Pi (`--pi workspace`, port 8800, run from this checkout, over Tailscale Serve). It
 works, but the shell is the wrong way round and poor on a phone (D-027). The parts stay, the shell is designed anew. Pushed to
 `nesyeklaf/pi-roam`, no pull request. The main Pi (1.10.0) is unchanged.
+
+**Design:** first draft in the owner's local Doop, canvas `YM6a8C3oIP` ("Pi Roam · Spaces"): ten phone and three desktop frames, clickable.
+It assumes answers the owner has not given yet: worktrees as spaces, terminals that belong to a space and stay private until shown.
 
 **Next step:** settle the design with the owner, then the evidence pipeline (D-028), then the new shell.
 
