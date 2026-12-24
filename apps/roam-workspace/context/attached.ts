@@ -35,8 +35,8 @@ export const AttachedRefs = workspaceWeb.pageSlot<Attached>("attached", {
 	},
 });
 
-/** What a session's workspace shows now: its state's text and the files open in it (`null`: it isn't on the page). */
-export type Shown = { readonly text: string; readonly files: readonly RefSubject[] } | null;
+/** What a session's workspace shows now: its state's text and what is open in it (`null`: it isn't on the page). */
+export type Shown = { readonly text: string; readonly refs: readonly RefSubject[] } | null;
 
 /** What each session's workspace shows now, by its session. */
 export const ShownNow = workspaceWeb.pageSlot<Shown>("shown", { initial: null });

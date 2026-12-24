@@ -63,6 +63,15 @@ describe("opening a view", () => {
 		assert.equal(groupWith(kept, paneOf(file("three.ts"))).pending, paneOf(file("two.ts")));
 	});
 
+	it("splits a new view off the one it is asked from, and leaves one that is open where it is", () => {
+		const first = openView(start, file("a.ts"), { focus: true });
+		const how = { focus: true, split: { from: file("a.ts"), edge: "right" } } as const;
+		const second = openView(first, file("b.ts"), how);
+		assert.deepEqual(groupWith(second, paneOf(file("b.ts"))).tabs, [paneOf(file("b.ts"))]);
+		assert.equal(second.focused, paneOf(file("b.ts")));
+		assert.deepEqual(panesOf(openView(second, file("b.ts"), how).tree), panesOf(second.tree));
+	});
+
 	it("keeps paths with slashes and spaces apart", () => {
 		assert.notEqual(paneOf(file("a/b")), paneOf(file("a", "b")));
 	});
@@ -78,6 +87,20 @@ describe("closing and moving", () => {
 		const opened = openView(start, file("one.ts"), { focus: true });
 		const moved = movedTo(opened, paneOf(file("one.ts")), ["two.ts"]);
 		assert.ok(moved.views[paneOf(file("one.ts"))] && moved.views[paneOf(file("two.ts"))]);
+	});
+
+	it("leaves the empty pane of each surface that stays, once its last piece closes", () => {
+		const both = openView(openView(start, file("a.ts"), { focus: true }), file("b.ts"), { focus: true });
+		const left = closeViews(both, [paneOf(file("a.ts"))], ["files.file"]);
+		assert.equal(left.views[paneOf(file())], undefined);
+		const none = closeViews(left, [paneOf(file("b.ts"))], ["other", "files.file"]);
+		assert.deepEqual(none.views[paneOf(file())], file());
+		assert.equal(none.focused, paneOf(file()));
+		assert.equal(closeViews(none, [paneOf(file())], ["files.file"]).views[paneOf(file())], undefined);
+		assert.deepEqual(
+			closeViews(both, [paneOf(file("a.ts")), paneOf(file("b.ts"))], ["files.file"]).views[paneOf(file())],
+			file(),
+		);
 	});
 
 	it("maximizes the focused pane and brings the others back", () => {

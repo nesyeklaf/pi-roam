@@ -11,6 +11,7 @@ import {
 	LockIcon,
 	pageHold,
 	requestForm,
+	TerminalIcon,
 	thingPage,
 	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
@@ -33,6 +34,8 @@ import { ExplorerSurface } from "./editor/explorer.tsx";
 import { messages } from "./messages.ts";
 import { workspacePlugin } from "./plugin.ts";
 import { ThingSurface } from "./surfaces/thing.tsx";
+import { SearchOutput } from "./terminal/terminal-commands.tsx";
+import { TerminalSurface } from "./terminal/terminal-surface.tsx";
 
 export default defineFacet((host, self) => {
 	host.serve(LanguageServices, { compose: (table) => table.flatMap(({ value }) => value) });
@@ -76,6 +79,7 @@ export default defineFacet((host, self) => {
 		SaveFile,
 		CompareFile,
 		FollowAgent,
+		SearchOutput,
 		...Object.values(LAYOUT_COMMANDS),
 	])
 		command(self, each);
@@ -97,6 +101,16 @@ export default defineFacet((host, self) => {
 		menu: false,
 		keepMounted: false,
 		tabTitle: (piece) => piece.at(-1),
+	});
+	workspaceSurface(self, {
+		surface: SURFACE.terminals,
+		title: messages.message("terminal"),
+		icon: TerminalIcon,
+		component: TerminalSurface,
+		tabs: "each",
+		menu: true,
+		// Drawing it again attaches anew and loses the page's scrollback.
+		keepMounted: true,
 	});
 	workspaceSurface(self, {
 		surface: SURFACE.thing,

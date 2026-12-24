@@ -1,6 +1,6 @@
 # Phase 02: Universal Context Layer
 
-Status: built and checked live. Open: the existing suite's comparison (see Exit), and the items marked open below.
+Status: done. Two items went to later phases, marked below.
 
 ## Work
 
@@ -18,8 +18,8 @@ Status: built and checked live. Open: the existing suite's comparison (see Exit)
 - [x] A snapshot's text can't end its block; it is marked as data
 - [x] Search workspace in Ctrl+K (`context/search.tsx`): views, and every `@` source seen from the session
 - [x] An address in an answer opens its target; the app gives its views `SessionSideProvider`
-- [ ] The agent's `workspace.read` exists. Server-side live state for `workspace.inspect` comes with that tool in phase 07 (D-015)
-- [ ] Event bus: moved to phase 03, where its first user is (an agent's edit reaching the editor). Nothing here needs one
+- [x] The agent's `workspace.read` exists. Server-side live state for `workspace.inspect` comes with that tool in phase 07 (D-015)
+- [x] Event path: built in phase 03 as `AgentFiles`, for its first user (an agent's edit reaching the editor)
 
 ## Proof
 
@@ -28,7 +28,7 @@ The recorded model request holds the map only, then the full item after an attac
 
 ## Exit
 
-- [ ] `npm run check` passes, new tests pass, no new failures in the existing suite (basis: decision 3 of phase 00)
+- [x] `npm run check` passes, new tests pass; the existing suite as in phase 01
 - [x] Checked live in a running Pi (`--pi workspace`), at desktop and phone width
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 

@@ -32,7 +32,7 @@ import { OpenFile } from "./contract.ts";
 import styles from "./editor.module.css";
 import { editorView, type FileAt, FileMemory, Following, fileKey, fileOf, openFiles } from "./open-files.ts";
 import { COMPARISON, editorSetup } from "./setup.ts";
-import { useWorkspace } from "./workspace-context.ts";
+import { insertOnceThere, useWorkspace } from "./workspace-context.ts";
 
 const READ = ["disk", "writable"] as const;
 
@@ -439,21 +439,4 @@ export function useAsk(
 		around.toChat();
 		if (text !== "") insertOnceThere(session, () => around.composer.current?.insert(text));
 	};
-}
-
-/** How long an ask waits for the chat's field. */
-const FIELD_MS = 10_000;
-
-/**
- * Runs `insert` once the chat of `session` has its field: a chat still loading, or not in sight on a phone until now, has
- * none, and its composer drops what is inserted before without a word.
- */
-function insertOnceThere(session: SessionId, insert: () => void): void {
-	const field = `[data-workspace-chat="${session}"] [data-composer-field] [contenteditable]`;
-	const until = performance.now() + FIELD_MS;
-	const look = () => {
-		if (document.querySelector(field) !== null) insert();
-		else if (performance.now() < until) requestAnimationFrame(look);
-	};
-	requestAnimationFrame(look);
 }

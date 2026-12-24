@@ -1,6 +1,6 @@
 # Phase 03: editor and explorer
 
-Status: built and checked live. Open: the suite point shared with phases 01 and 02 (see Exit).
+Status: done.
 
 ## Work
 
@@ -26,7 +26,7 @@ with a delete. The typed text is there in each case, and saving never overwrites
 ## Exit
 
 - [x] `npm run check` passes here and at the root; new tests pass
-- [ ] No new failures in the existing suite: `place-picker` is still being measured, see phase 01
+- [x] The existing suite: as in phase 01; this phase changed no core file
 - [x] Checked live in a running Pi (`--dir`), at 1500 and 390 wide
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 

@@ -11,7 +11,7 @@ Status: **done, waiting for the owner's approval.** Date: 2026-12-23. Base: `a8c
 - [x] Spike 3: live state to the model, reference expansion, tool gate, approval
 - [x] Baseline of the existing checks and tests
 - [x] Spike code taken out of the source tree, kept as a patch
-- [ ] Owner approves the report
+- [x] Owner approves the report (D-008 to D-012)
 
 ## Results
 

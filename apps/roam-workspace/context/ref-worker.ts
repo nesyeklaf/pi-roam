@@ -16,6 +16,7 @@ import {
 	obj,
 	opt,
 	type PiRoamPrincipal,
+	type SessionId,
 	str,
 } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -23,7 +24,8 @@ import { chord, type ExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { answered, type CodeModeTool, defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { type Budget, type ExpandAt, type Expanded, mentionExpander } from "@earendil-works/pi-roam/v1/worker/mentions";
 import { WorkspaceToolsKind } from "../contract.ts";
-import { hashOf, type LiveRef, linesOf, readRef, refInfo, type Unread } from "./read-ref.ts";
+import { readTerminal, UNTRUSTED } from "../terminal/read-terminal.ts";
+import { hashOf, linesOf, readRef, refInfo, type Unread } from "./read-ref.ts";
 import {
 	LINES_MAX,
 	LineCount,
@@ -43,8 +45,8 @@ const NO_REF: Expanded = { kind: "failed", reason: "no workspace:// address" };
 const NO_MACHINE: Unread = { kind: "failed", reason: "this conversation has no machine to read it with" };
 const GONE: Unread = { kind: "failed", reason: "no such snapshot: this session keeps its last 100" };
 
-/** Registers what references and the workspace's state become in a message. */
-export function contextMentions(self: FacetSelf): void {
+/** Registers what references and the workspace's state become in a message of `session`. */
+export function contextMentions(self: FacetSelf, session: SessionId): void {
 	mentionExpander(self, StateMention, {
 		ids: () => [],
 		available: () => ({ kind: "readable" }),
@@ -56,15 +58,18 @@ export function contextMentions(self: FacetSelf): void {
 			const ref = parseRef(uri);
 			if (ref === undefined) return { kind: "unavailable" };
 			if (ref.kind === "snapshot") return { kind: "readable" };
+			if (ref.kind === "terminal")
+				return { kind: (await readTerminal(ref, session, ctx)).kind === "text" ? "readable" : "unavailable" };
 			const env = await envOf(from, at, ctx);
 			const info = env.kind === "env" ? await refInfo(ref, env.env, ctx) : env;
 			return { kind: info.kind === "info" ? "readable" : "unavailable" };
 		},
-		expand,
+		expand: (subject, at, budget, ctx) => expand(session, subject, at, budget, ctx),
 	});
 }
 
 async function expand(
+	session: SessionId,
 	{ uri, as, at: from }: RefSubject,
 	at: ExpandAt,
 	budget: Budget,
@@ -73,29 +78,49 @@ async function expand(
 	const ref = parseRef(uri);
 	if (ref === undefined) return NO_REF;
 	const store = await ctx.get(Snapshots, {});
+	const put = (snapshot: Snapshot) => store.put(snapshot, ctx);
 	if (ref.kind === "snapshot") {
-		const kept = await store.get({ id: ref.id }, ctx);
-		return kept === null ? unread(GONE) : shown(kept, uri, budget);
+		const there = await store.get({ id: ref.id }, ctx);
+		return there === null ? unread(GONE) : shown(there, uri, budget);
+	}
+	if (ref.kind === "terminal") {
+		const read = await readTerminal(ref, session, ctx);
+		if (read.kind !== "text") return unread(read);
+		const lines = read.text.split("\n").length;
+		return as === "live" ? live(`terminal output, ${lines} lines`) : kept(uri, read.text, put, budget);
 	}
 	const env = await envOf(from, at, ctx);
 	if (env.kind !== "env") return unread(env);
 	if (as === "live") {
 		const info = await refInfo(ref, env.env, ctx);
-		if (info.kind !== "info") return unread(info);
-		return {
-			kind: "expanded",
-			attributes: [
-				["as", "live"],
-				["about", info.about],
-				["read", `its content is not here: ${READ_TOOL}`],
-			],
-			content: [],
-		};
+		return info.kind === "info" ? live(info.about) : unread(info);
 	}
 	const read = await readRef(ref, env.env, ctx);
-	if (read.kind !== "text") return unread(read);
-	const snapshot = { uri, taken: epochNow(), hash: hashOf(read.text), text: read.text.slice(0, SNAPSHOT_MAX) };
-	const id = await store.put(snapshot, ctx);
+	return read.kind === "text" ? kept(uri, read.text, put, budget) : unread(read);
+}
+
+/** A live reference: what it is about, never its content. */
+function live(about: string): Expanded {
+	return {
+		kind: "expanded",
+		attributes: [
+			["as", "live"],
+			["about", about],
+			["read", `its content is not here: ${READ_TOOL}`],
+		],
+		content: [],
+	};
+}
+
+/** What `uri` held just now, kept as a snapshot. */
+async function kept(
+	uri: string,
+	text: string,
+	put: (snapshot: Snapshot) => Promise<string>,
+	budget: Budget,
+): Promise<Expanded> {
+	const snapshot = { uri, taken: epochNow(), hash: hashOf(text), text: text.slice(0, SNAPSHOT_MAX) };
+	const id = await put(snapshot);
 	return shown(snapshot, formatRef({ kind: "snapshot", id }), budget);
 }
 
@@ -144,14 +169,15 @@ function shown(kept: Snapshot, address: string, budget: Budget): Expanded {
 	};
 }
 
-/** The agent's tools over the context, of an agent whose harness is `harness`'s. */
-export function contextTools(harness: () => OpenHarness | undefined): readonly CodeModeTool[] {
+/** The agent's tools over the context, of an agent of `session` whose harness is `harness`'s. */
+export function contextTools(session: SessionId, harness: () => OpenHarness | undefined): readonly CodeModeTool[] {
 	return [
 		defineTool({
 			name: READ_TOOL,
 			description:
 				"Read what a workspace:// address names: a file or some of its lines (workspace://file/src/a.ts#L10-L20), the " +
-				"uncommitted changes (workspace://changes/ or below a folder), or a snapshot a message carried. Paths are " +
+				"uncommitted changes (workspace://changes/ or below a folder), a terminal's output (workspace://terminal/<id>, one " +
+				"command of it with /command/<n>, the last one that failed with /failed), or a snapshot a message carried. Paths are " +
 				"relative to where you work, or full. Secrets are refused.",
 			parameters: obj({
 				uri: described(str({ min: 1, max: URI_MAX }), "The address."),
@@ -166,6 +192,7 @@ export function contextTools(harness: () => OpenHarness | undefined): readonly C
 				total: int(),
 				sha256: str(),
 				taken: opt(described(str(), "When a snapshot was taken.")),
+				note: opt(described(str(), "How to take the text.")),
 			}),
 			replay: "safe",
 			execute: async ({ uri, from = 1, lines = LINES_MAX }, api, context) => {
@@ -174,7 +201,7 @@ export function contextTools(harness: () => OpenHarness | undefined): readonly C
 				const open = harness();
 				const location = await open?.location(conversationKey(api.conversationId), context);
 				const env = location === undefined ? undefined : await open?.env(location, context);
-				const read = await chord((ctx) => textOf(ref, env, ctx), context);
+				const read = await chord((ctx) => textOf(ref, session, env, ctx), context);
 				if (read.kind !== "text") return failed(`${uri}: ${read.reason}`);
 				const total = read.text.split("\n").length;
 				const to = Math.min(total, from + lines - 1);
@@ -182,6 +209,7 @@ export function contextTools(harness: () => OpenHarness | undefined): readonly C
 				if (Buffer.byteLength(text) > ANSWER_MAX)
 					return failed(`${uri}: more than ${ANSWER_MAX} bytes; ask for fewer lines`);
 				const answer = { uri, text, from, to, total, sha256: hashOf(read.text) };
+				if (ref.kind === "terminal") return answered({ ...answer, note: UNTRUSTED });
 				if (read.taken === undefined) return answered(answer);
 				return answered({ ...answer, taken: new Date(read.taken).toISOString() });
 			},
@@ -194,6 +222,7 @@ const ANSWER_MAX = 64 * 1024;
 
 async function textOf(
 	ref: Ref,
+	session: SessionId,
 	env: ExecutionEnv | undefined,
 	ctx: Ctx<PiRoamPrincipal>,
 ): Promise<{ readonly kind: "text"; readonly text: string; readonly taken?: EpochMs } | Unread> {
@@ -201,7 +230,8 @@ async function textOf(
 		const kept = await (await ctx.get(Snapshots, {})).get({ id: ref.id }, ctx);
 		return kept === null ? GONE : { kind: "text", text: kept.text, taken: kept.taken };
 	}
-	return env === undefined ? NO_MACHINE : readRef(ref satisfies LiveRef, env, ctx);
+	if (ref.kind === "terminal") return readTerminal(ref, session, ctx);
+	return env === undefined ? NO_MACHINE : readRef(ref, env, ctx);
 }
 
 function failed(text: string) {

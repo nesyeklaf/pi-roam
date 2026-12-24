@@ -1,21 +1,27 @@
 // References and the workspace's state on the page: how their mentions show in a message, what a press on one opens, and
-// the workspace's group in the `@` list and in ⌘K (the files open in it, the uncommitted changes).
+// the workspace's group in the `@` list and in ⌘K (the files and terminals open in it, the uncommitted changes).
 
 import type { FacetSelf, SessionId } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
+import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
 import { DescriptionIcon, useMessages, usePageSlot, ViewColumn2Icon } from "@earendil-works/pi-roam/v1/web";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
 import { mentionType, type OpenAt, type SourceProps } from "@earendil-works/pi-roam/v1/web/mentions";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
+import { TerminalsPane } from "@earendil-works/pi-roam/v1/web/terminals";
 import type { SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
 import { useLayoutEffect } from "react";
 import { fileKey, openFiles } from "../editor/open-files.ts";
 import { messages } from "../messages.ts";
+import { failed } from "../terminal/marks.ts";
+import { terminalsNow } from "../terminal/terminals-now.ts";
 import { fileAt, ShownNow } from "./attached.ts";
 import { RefMention, type RefSubject, StateMention } from "./refs.ts";
-import { formatRef, parseRef, refLabel } from "./uri.ts";
+import { formatRef, parseRef, type Ref, refLabel } from "./uri.ts";
+
+type TerminalRef = Extract<Ref, { readonly kind: "terminal" }>;
 
 /** The changes' address. */
 export const CHANGES = formatRef({ kind: "changes" });
@@ -40,6 +46,14 @@ export function contextMentionPages(self: FacetSelf): void {
 export function opening(uri: string, location: Location | undefined): ((side: SessionSide) => void) | undefined {
 	const ref = parseRef(uri);
 	if (ref?.kind === "changes") return (side) => side.open(ChangesPaneToken, undefined);
+	if (ref?.kind === "terminal") {
+		// Read from an address: one that is no terminal of the session is said to be gone there.
+		const terminal = ref.terminal as TerminalId;
+		return (side) => {
+			if (ref.part.kind !== "all") terminalsNow.reveal(terminal, commandAt(ref));
+			side.open(TerminalsPane, terminal);
+		};
+	}
 	const file = fileAt(uri, location);
 	if (file === undefined) return undefined;
 	const lines = ref?.kind === "file" ? ref.lines : undefined;
@@ -56,7 +70,29 @@ export function opening(uri: string, location: Location | undefined): ((side: Se
 /** The words for address `uri` in a chip; `changes` names all changes. */
 export function labelOf(uri: string, changes: string): string {
 	const ref = parseRef(uri);
+	if (ref?.kind === "terminal") return terminalLabel(ref) ?? refLabel(ref);
 	return (ref === undefined ? uri : refLabel(ref)) || changes;
+}
+
+/** The number of the command `ref` names, when the page knows its terminal. */
+function commandAt({ terminal, part }: TerminalRef): number | undefined {
+	if (part.kind === "command") return part.n;
+	return terminalsNow
+		.all()
+		.get(terminal as TerminalId)
+		?.commands.findLast(failed)?.n;
+}
+
+/** A terminal's name, or its command's text; `undefined` for one the page doesn't know. */
+function terminalLabel(ref: TerminalRef): string | undefined {
+	const now = terminalsNow.all().get(ref.terminal as TerminalId);
+	if (now === undefined) return undefined;
+	if (ref.part.kind === "all") return now.row.name || `Terminal ${now.row.number}`;
+	const n = commandAt(ref);
+	return now.commands
+		.find((command) => command.n === n)
+		?.text.split("\n")[0]
+		?.slice(0, 60);
 }
 
 /** The `@` list's workspace group in a session; nothing elsewhere. */
@@ -81,7 +117,7 @@ function SessionSource({ query, report, session, where }: SourceProps<RefSubject
 	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
 	const changes = t("changes");
 	useLayoutEffect(() => {
-		const all = shown?.files ?? [];
+		const all = shown?.refs ?? [];
 		const refs = location === undefined ? all : [...all, { uri: CHANGES, as: "live" as const, at: location }];
 		const items = refs.flatMap((subject) => {
 			const label = labelOf(subject.uri, changes);

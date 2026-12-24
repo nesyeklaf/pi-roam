@@ -14,7 +14,7 @@ export type Preset = (typeof PRESETS)[number];
 /** The surfaces the layouts name, by what they are for. */
 export const SURFACE = {
 	files: "eysen.workspace.explorer",
-	terminals: "pi.terminals.pane",
+	terminals: "eysen.workspace.terminal",
 	changes: "pi.vcs.changes",
 	editor: "eysen.workspace.editor",
 	browser: "eysen.workspace.browser",
@@ -110,7 +110,11 @@ export function presetArrangement(name: Preset | "review"): Arrangement {
 		if ("tabs" in part) {
 			const panes = part.tabs.map((tab) => {
 				if (tab === "chat") return CHAT;
-				const view: View = { surface: SURFACE[tab], tabs: tab === "editor" ? "each" : "one", piece: [] };
+				const view: View = {
+					surface: SURFACE[tab],
+					tabs: tab === "editor" || tab === "terminals" ? "each" : "one",
+					piece: [],
+				};
 				views[paneOf(view)] = view;
 				return paneOf(view);
 			});

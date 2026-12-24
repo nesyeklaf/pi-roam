@@ -63,8 +63,10 @@ describe("the modes of a session", { skip: BROWSER_SKIP }, () => {
 		try {
 			await w.page.open(w.at());
 			await w.b.wait(`document.querySelector("[data-workspace-title]")?.textContent === "Fix login"`);
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer,pi.terminals.pane"`);
-			await w.b.click('[data-pane-tab="view:pi.terminals.pane"] [aria-label^="Close"]');
+			await w.b.wait(
+				`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer,eysen.workspace.terminal"`,
+			);
+			await w.b.click('[data-pane-tab="view:eysen.workspace.terminal"] [aria-label^="Close"]');
 			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer"`);
 			await menu(w, "[data-workspace-save]");
 			await w.b.wait(shows("[data-workspace-save-name]"));
@@ -73,13 +75,15 @@ describe("the modes of a session", { skip: BROWSER_SKIP }, () => {
 			await w.b.click("[data-workspace-save-act]");
 			await w.b.wait(`!${shows("[data-workspace-save-name]")}`);
 			await menu(w, '[data-workspace-preset="debugging"]');
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,pi.terminals.pane"`);
+			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.terminal"`);
 			await w.page.open(w.at());
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,pi.terminals.pane"`);
+			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.terminal"`);
 			await menu(w, '[data-workspace-saved="Quiet"]');
 			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer"`);
 			await menu(w, "[data-workspace-reset]");
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer,pi.terminals.pane"`);
+			await w.b.wait(
+				`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer,eysen.workspace.terminal"`,
+			);
 			await menu(w, "[data-workspace-zoom]");
 			await w.b.wait(`${surfaces}.length === 0`);
 			await menu(w, "[data-workspace-zoom]");

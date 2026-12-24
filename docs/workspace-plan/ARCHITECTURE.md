@@ -40,7 +40,8 @@ not built yet. Paths are relative to `apps/roam/` unless they start with `packag
 2. **File watching on Windows polls every 2 s**, at most 10,000 directories per watcher (`packages/durable/src/env/node-watch.ts`).
    So agent edits are reported by an `afterTool` hook at once; polling covers only everything else, on visible folders. [code]
 3. **CodeMirror must live in a shadow root**: the page's CSP refuses its `<style>` (`docs/page.md`). [code]
-4. **Terminals have no command boundaries** (no OSC 133 or shell integration in the plugin or the daemon). [code]
+4. **Terminals have no command boundaries** (no OSC 133 or shell integration in the plugin or the daemon). Our plugin adds them
+   from outside (D-019). [run]
 5. `Files` reads text up to 1 MiB and has no text write, so saving needs our own compare-and-set write. [code]
 
 ## 3. Browser
@@ -70,8 +71,8 @@ C0, C1 and C2 are applied, one commit each.
 | C0 | `scripts/test.ts` (`logOf`) | On Windows the test runner fails before any test: it replaces only `/` in log names, and the names contain `\\`. | 1 line | applied |
 | C1 | `plugins/terminals/contract.web.ts`, `web.tsx`, new `session-terminal.tsx` | Only the whole pane is public; `TerminalView` and `Terminals` are private. Adds a component token `SessionTerminal { session, terminal }`. | about 45 lines, additive | applied, with a test |
 | C2 | `plugins/transcript/contract.web.ts`, `composer.tsx` | No composer slot can add parts to a send, and a replaced `Composer` cannot wrap the built-in one. Adds a `context` slot. | about 120 lines with its own file, additive | applied, with a test |
-| C3 | `plugins/terminals/` (`contract.ts`, the list and read methods) | A multiplexer needs the terminal list, open and close; references and search need the output as text for people. Exposes the existing contract and adds a read. | about 80 lines, additive | designed from code, **not tried** |
-| C4 | `plugins/terminals/` or our plugin | Command numbers need prompt marks from the shell. PowerShell and bash can be given a prompt function; other shells fall back to the whole output. | open | to be settled in phase 04 |
+| C3 | `plugins/terminals/` (`contract.ts`, `own.ts`, `terminals-object.ts`, new `terminal-id.ts`) | A multiplexer needs the terminal list, open and close; references and search need the output as text for people. Exposes the existing `Terminals` and adds `output` and `type`. | about 100 lines with tests, additive | applied, with tests |
+| C4 | none | Command numbers need marks from the shell. | none | not needed (D-019) |
 
 **Upstream merge risk.** All changes are additive and in few files. Each one is its own commit, so it can be rebased or
 proposed upstream alone. Upstream rules (`docs/process.md`) want Mario's yes for `/v1*` changes, so a proposal needs that first.
@@ -103,6 +104,10 @@ one-group tree the same id, and a tree joined from several of those does not rea
 **Editor (built).** One `FileBuffer` per open file holds the text, what it started from and that text's hash. Whatever comes to the
 disk goes through it: taken over, merged, or a conflict. The server object `OpenFile` watches the file and saves only over what the
 buffer started from. `AgentFiles` is the event path from the agents' file tools to the page.
+
+**Terminals (built).** The core keeps every terminal. `WatchTerminals` reads the output of the open ones from where it stopped, and
+`MarkReader` turns it into commands. `terminalsNow` holds the result for tabs, bar, notices and context. The session's worker reads
+the marks anew for the agent, so no page has to be open.
 
 ## 6. Contracts
 

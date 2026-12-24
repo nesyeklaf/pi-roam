@@ -8,8 +8,8 @@ import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { secretPath } from "./secrets.ts";
 import type { Lines, Ref } from "./uri.ts";
 
-/** A reference to something that is there now: any but a snapshot. */
-export type LiveRef = Exclude<Ref, { readonly kind: "snapshot" }>;
+/** A reference to something on the machine's disk now. */
+export type DiskRef = Extract<Ref, { readonly kind: "file" | "changes" }>;
 
 /** Why a reference can't be read, in fixed words the model reads. */
 export type Unread = { readonly kind: "refused" | "failed"; readonly reason: string };
@@ -29,7 +29,7 @@ const NO_REPOSITORY: Unread = {
 
 /** The whole text `ref` names now: a file's (its lines, when it names some), or the changes as a diff. */
 export async function readRef(
-	ref: LiveRef,
+	ref: DiskRef,
 	env: ExecutionEnv,
 	context: Context,
 ): Promise<{ readonly kind: "text"; readonly text: string } | Unread> {
@@ -38,7 +38,7 @@ export async function readRef(
 
 /** What `ref` names now by its metadata alone, in words. */
 export async function refInfo(
-	ref: LiveRef,
+	ref: DiskRef,
 	env: ExecutionEnv,
 	context: Context,
 ): Promise<{ readonly kind: "info"; readonly about: string } | Unread> {

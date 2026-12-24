@@ -1,0 +1,132 @@
+/* A terminal fills its pane: its bar, then the live screen, its commands over it. */
+.terminal {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-block-size: 0;
+	min-inline-size: 0;
+	block-size: 100%;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	min-inline-size: 0;
+}
+
+.name,
+.state,
+.failed {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-secondary);
+}
+
+.name {
+	flex: 1 1 4em;
+}
+
+.state,
+.failed {
+	flex: 0 1 auto;
+}
+
+.failed {
+	color: var(--semantic-color-text-negative);
+}
+
+.body {
+	position: relative;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.list {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	background: var(--semantic-color-background-canvas);
+}
+
+.search {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.results {
+	flex: 1;
+	min-block-size: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small);
+}
+
+.entry {
+	border-inline-start: 2px solid transparent;
+	padding-inline-start: var(--semantic-dimension-space-padding-small);
+}
+
+.entry[data-wanted] {
+	border-inline-start-color: var(--semantic-color-text-secondary);
+}
+
+.command {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.text {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.output {
+	margin: 0;
+	max-block-size: 24em;
+	overflow: auto;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	color: var(--semantic-color-text-secondary);
+}
+
+.offered {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* Over the grid's lower end, clear of the panes' own controls at their top. */
+.notices {
+	position: fixed;
+	inset-block-end: var(--semantic-dimension-space-padding-medium);
+	inset-inline-start: var(--semantic-dimension-space-padding-medium);
+	z-index: 5;
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-small);
+	max-inline-size: min(32em, calc(100vw - 2 * var(--semantic-dimension-space-padding-medium)));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A notice's own fill lets what is behind it through. */
+.notices > li {
+	background: var(--semantic-color-background-canvas);
+}

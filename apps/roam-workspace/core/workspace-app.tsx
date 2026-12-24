@@ -6,6 +6,7 @@ import { IconButton, Text } from "@earendil-works/elanor-react";
 import { Pi, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { type ConversationKey, type Location, ShownThings } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
 import {
 	AddIcon,
 	AppCannotShow,
@@ -55,7 +56,11 @@ import { type WorkspaceAround, WorkspaceContext } from "../editor/workspace-cont
 import { messages } from "../messages.ts";
 import { workspacePlugin } from "../plugin.ts";
 import { ChatPane } from "../surfaces/chat.tsx";
-import { CHAT, type View } from "./layout.ts";
+import { TerminalCommands } from "../terminal/terminal-commands.tsx";
+import { terminalTitle } from "../terminal/terminal-surface.tsx";
+import { terminalOf, terminalsNow } from "../terminal/terminals-now.ts";
+import { WatchTerminals } from "../terminal/watch-terminals.tsx";
+import { type Arrangement, CHAT, type View } from "./layout.ts";
 import { LayoutMenu } from "./layout-menu.tsx";
 import { type SurfaceMap, useSurfaces } from "./surfaces.ts";
 import { type ArrangementActions, addTo, useArrangement, useWorkspaceSide } from "./use-arrangement.ts";
@@ -157,6 +162,8 @@ function SessionWorkspaceView({
 							surfaces={ready ? surfaces : undefined}
 						/>
 						<EditorCommands open={act.open} session={session} />
+						<TerminalCommands focused={terminalIn(arrangement)} />
+						<WatchTerminals arrangement={arrangement} open={act.open} session={session} />
 						<LayoutMenu
 							act={act}
 							mode={mode}
@@ -180,6 +187,12 @@ function SessionWorkspaceView({
 			</SessionSideProvider>
 		</OpenConversationProvider>
 	);
+}
+
+/** The terminal in focus, when one is. */
+function terminalIn({ views, focused }: Arrangement): TerminalId | undefined {
+	const view = views[focused];
+	return view === undefined ? undefined : terminalOf(view);
 }
 
 /** Opens what the agents show the people viewing `session`, without the focus. */
@@ -212,6 +225,7 @@ function Grid({
 	const text = useMessageText();
 	const { tree, views, focused } = arrangement;
 	const dirty = useSyncExternalStore(openFiles.subscribe, openFiles.dirty);
+	const terminals = useTerminalTitles(views);
 	const chat = useMemo(
 		() => <ChatPane location={location} main={main} session={session} />,
 		[location, main, session],
@@ -225,7 +239,7 @@ function Grid({
 			const file = fileOf(view);
 			shown.push({
 				pane,
-				title: `${file !== undefined && dirty.has(fileKey(file)) ? "● " : ""}${surface.tabTitle?.(view.piece) ?? text(surface.title)}`,
+				title: `${file !== undefined && dirty.has(fileKey(file)) ? "● " : ""}${terminals.get(pane) ?? surface.tabTitle?.(view.piece) ?? text(surface.title)}`,
 				icon: surface.icon,
 				closable: true,
 				keepMounted: surface.keepMounted,
@@ -235,7 +249,7 @@ function Grid({
 			});
 		}
 		return shown;
-	}, [views, surfaces, chat, dirty, t, text, act, main, session]);
+	}, [views, surfaces, chat, dirty, terminals, t, text, act, main, session]);
 	const offered = useMemo(
 		() =>
 			[...surfaces.values()].filter(
@@ -260,6 +274,25 @@ function Grid({
 			tree={tree}
 		/>
 	);
+}
+
+/** The titles of the terminals' tabs, by pane; the same map while none changed. */
+function useTerminalTitles(views: Arrangement["views"]): ReadonlyMap<PaneId, string> {
+	const { t } = useMessages(messages);
+	const all = useSyncExternalStore(terminalsNow.subscribe, terminalsNow.all);
+	const titles = useMemo(() => {
+		const found = new Map<PaneId, string>();
+		for (const [pane, view] of Object.entries(views) as [PaneId, View][]) {
+			if (terminalOf(view) === undefined) continue;
+			const title = terminalTitle(all, view.piece, (n) => t("terminalNumber", n));
+			if (title !== undefined) found.set(pane, title);
+		}
+		return found;
+	}, [all, views, t]);
+	const [kept, setKept] = useState(titles);
+	const same = kept.size === titles.size && [...titles].every(([pane, title]) => kept.get(pane) === title);
+	if (!same) setKept(titles);
+	return same ? kept : titles;
 }
 
 /** One surface in its pane; memoized over its view, so another pane's change renders nothing of it. */

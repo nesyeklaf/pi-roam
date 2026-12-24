@@ -1,14 +1,18 @@
-// Publishes what a session's workspace shows (`ShownNow`) while it is on the page: its state's text, its open files and the
-// lines selected in them. A component of its own, so a selection growing renders nothing else of the workspace.
+// Publishes what a session's workspace shows (`ShownNow`) while it is on the page: its state's text, its open files with
+// the lines selected in them, and its terminals. A component of its own, so a selection growing renders nothing else of the workspace.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
+import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
 import { useMessageText, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Mode } from "../contract.ts";
 import type { Arrangement, View } from "../core/layout.ts";
 import type { SurfaceMap } from "../core/surfaces.ts";
 import { fileKey, fileOf, openFiles } from "../editor/open-files.ts";
+import { failed } from "../terminal/marks.ts";
+import { terminalRef } from "../terminal/terminal-surface.tsx";
+import { stateOf, terminalOf, terminalsNow } from "../terminal/terminals-now.ts";
 import { fileRef, type Shown, ShownNow } from "./attached.ts";
 import type { RefSubject } from "./refs.ts";
 import { stateText } from "./state.ts";
@@ -31,6 +35,7 @@ export function PublishShown({
 	const text = useMessageText();
 	// What the editor knows of its files, as one text: a caret moving or a letter typed is no change of it.
 	const files = useSyncExternalStore(openFiles.subscribe, () => editing(arrangement));
+	const terminals = useSyncExternalStore(terminalsNow.subscribe, () => running(arrangement));
 	const shown = useMemo((): Shown => {
 		if (surfaces === undefined) return null;
 		const known = new Map(
@@ -39,7 +44,22 @@ export function PublishShown({
 				.map((each) => each.split("\t") as [string, string, string])
 				.map(([key, ...rest]) => [key, rest]),
 		);
+		const ran = new Map(
+			terminals.split("\n").map((each) => {
+				const [terminal = "", ...rest] = each.split("\t");
+				return [terminal as TerminalId, rest];
+			}),
+		);
 		const refsOf = (view: View): readonly RefSubject[] => {
+			const terminal = terminalOf(view);
+			if (terminal !== undefined) {
+				const [, last, bad] = ran.get(terminal) ?? [];
+				const commands = [...new Set([bad, last])].filter((n) => n !== undefined && n !== "");
+				return [
+					...commands.map((n) => terminalRef(terminal, { kind: "command", n: Number(n) })),
+					terminalRef(terminal, { kind: "all" }),
+				];
+			}
 			const file = fileOf(view);
 			if (file === undefined) return [];
 			const [from, to] = (known.get(fileKey(file))?.[0] ?? "").split("-").map(Number);
@@ -60,18 +80,41 @@ export function PublishShown({
 					return surface === undefined ? undefined : text(surface.title);
 				},
 				(view) => {
+					const terminal = terminalOf(view);
+					if (terminal !== undefined) {
+						// How it stands, never a command's text: that may hold a secret, and is read by its address.
+						const [state, , bad] = ran.get(terminal) ?? [];
+						const { uri } = terminalRef(terminal, { kind: "all" });
+						const failure = terminalRef(terminal, { kind: "failed" }).uri;
+						return state === "failed" && bad
+							? `${uri} (last command failed: ${failure})`
+							: `${uri} (${state ?? "closed"})`;
+					}
 					// The lines selected when there are some, else the file.
 					const address = refsOf(view)[0]?.uri;
 					return address !== undefined && unsaved(view) ? `${address} (unsaved edits)` : address;
 				},
 			),
-			files: Object.values(arrangement.views).flatMap(refsOf),
+			refs: Object.values(arrangement.views).flatMap(refsOf),
 		};
-	}, [arrangement, surfaces, location, mode, text, files]);
+	}, [arrangement, surfaces, location, mode, text, files, terminals]);
 	useEffect(() => setShown(shown), [shown, setShown]);
 	// Gone from the page: nothing is in sight any more.
 	useEffect(() => () => setShown(null), [setShown]);
 	return null;
+}
+
+/** What the arrangement's terminals do, with their last and their last failed command's numbers, as one text. */
+function running({ views }: Arrangement): string {
+	return Object.values(views)
+		.flatMap((view) => {
+			const terminal = terminalOf(view);
+			const now = terminal === undefined ? undefined : terminalsNow.all().get(terminal);
+			if (now === undefined) return [];
+			const { commands } = now;
+			return [[terminal, stateOf(now).kind, commands.at(-1)?.n, commands.findLast(failed)?.n].join("\t")];
+		})
+		.join("\n");
 }
 
 /** The selected lines and unsaved text of the arrangement's open files, as one text. */

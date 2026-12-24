@@ -16,6 +16,9 @@ describe("references", () => {
 		[{ kind: "file", path: "app/(shop)/[id].tsx" }, "workspace://file/app/%28shop%29/%5Bid%5D.tsx"],
 		[{ kind: "changes" }, "workspace://changes/"],
 		[{ kind: "changes", path: "src" }, "workspace://changes/src"],
+		[{ kind: "terminal", terminal: "0a-_Z", part: { kind: "all" } }, "workspace://terminal/0a-_Z"],
+		[{ kind: "terminal", terminal: "t1", part: { kind: "command", n: 12 } }, "workspace://terminal/t1/command/12"],
+		[{ kind: "terminal", terminal: "t1", part: { kind: "failed" } }, "workspace://terminal/t1/failed"],
 		[
 			{ kind: "snapshot", id: "0198c0de-0000-7000-8000-000000000000" },
 			"workspace://snapshot/0198c0de-0000-7000-8000-000000000000",
@@ -67,6 +70,12 @@ describe("references", () => {
 		"workspace://changes/#L1",
 		"workspace://snapshot/../x",
 		"workspace://other/a",
+		"workspace://terminal/",
+		"workspace://terminal/a b",
+		"workspace://terminal/a/",
+		"workspace://terminal/a/command/0",
+		"workspace://terminal/a/command/1/x",
+		"workspace://terminal/a#L1",
 		`workspace://file/${"a".repeat(9_000)}`,
 	])
 		it(`are not ${JSON.stringify(uri.slice(0, 50))}`, () => assert.equal(parseRef(uri), undefined));

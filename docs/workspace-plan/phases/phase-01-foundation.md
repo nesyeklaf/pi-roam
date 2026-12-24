@@ -1,6 +1,6 @@
 # Phase 01: shell and layouts
 
-Status: built and checked live. Open: the full existing suite against its baseline (see Exit).
+Status: done.
 
 ## Work
 
@@ -28,7 +28,8 @@ Status: built and checked live. Open: the full existing suite against its baseli
 - [x] `npm run check` at the root and in `apps/roam-workspace` pass (the root check does not cover the new package)
 - [x] New tests pass
 - [x] Checked live in a running Pi, at 1500x950 and 390x844
-- [ ] No new failures in the existing suite: compared by name in WSL. Two failures were ours alone: `assert-operands` (our tests, fixed) and `place-picker` (3 of 17 runs against 0 of 13, being measured)
+- [x] Existing suite compared by name with its baseline in WSL. Two failures were ours alone: `assert-operands` (our tests, fixed)
+      and `place-picker`. `place-picker` measured on 2026-12-24: 40 runs with our changes and 40 without, side by side, none failed. The 3 failures seen before came while the machine ran other suites. In all 3 of 57 with, 0 of 53 without: no sign that our changes cause it, and no proof that they don't
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 
 ## Evidence

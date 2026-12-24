@@ -85,3 +85,10 @@ Consequence: a write by another program in the moment between is overwritten. No
 
 ## D-018 Unsaved text is kept in the browser
 2026-12-24. Accepted. Per file, on this device. Never for a file the policy calls a secret.
+
+## D-019 Command marks come from a line typed into the shell
+2026-12-24. Accepted. Replaces C4: no core or daemon change. When a person's new terminal appears in the workspace, the plugin types
+one line into its shell. It makes the shell print the OSC 133 marks terminals share, and each command's text as OSC 633.
+Every mark carries a key made from the terminal's id, and one without it is ignored. So a file or a web answer printed there can't
+end a command or pretend it worked. The key is no secret: a program that reads the shell's setup could forge marks.
+Rejected: marks by the daemon at the start of a shell (a core change, and one per shell), and guessing prompts from the text.

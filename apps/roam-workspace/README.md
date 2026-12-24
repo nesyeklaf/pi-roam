@@ -13,6 +13,8 @@ unsent message stay as they are.
 - **Editor and explorer**: the session's files with Git's marks, open for editing beside the agent. An agent's change of a file you are
   editing is merged, or shown as a conflict you settle; your unsaved text is never replaced. "Follow the agent" shows the files it
   works on.
+- **Terminals**: one per tab, split and arranged in the grid. The workspace knows each command, its output and its exit code, tells of a
+  failure out of sight, and lets you search, attach or hand a command to Pi. PowerShell, bash and zsh.
 - **Context bar** above the message: exactly what goes along with it, live or as a snapshot.
 - **Workspace permissions**: a thing you add to a project. The agents then ask before they change files or use other tools, and never
   read files that hold secrets. Commands are recognized by their text, best effort.

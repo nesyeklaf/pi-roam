@@ -18,7 +18,6 @@ import { serveAgentFiles, tellTouched } from "./editor/agent-files.ts";
 import { workspacePlugin } from "./plugin.ts";
 
 export default defineFacet((host, self) => {
-	contextMentions(self);
 	serveAgentFiles(host);
 	contribute(host, workspacePlugin.id("tell-touched"), (self) => {
 		const harness = self.registry(SessionHarness);
@@ -26,16 +25,20 @@ export default defineFacet((host, self) => {
 	});
 	switchesTools(self, WorkspaceToolsKind, {
 		description:
-			"What the person's workspace shows: read files, changes and snapshots by their workspace:// address.",
+			"What the person's workspace shows: read files, changes, terminal output and snapshots by their workspace:// address.",
 		names: WORKSPACE_SWITCHES,
 		seed: "Workspace tools",
 	});
+	contribute(host, workspacePlugin.id("mentions"), (self) => {
+		contextMentions(self, self.registry(WorkerRuntime).value.session);
+	});
 	contribute(host, workspacePlugin.id("tools"), (self) => {
+		const { session } = self.registry(WorkerRuntime).value;
 		const harness = self.registry(SessionHarness);
 		switchedTools(
 			self,
 			WorkspaceToolsKind,
-			contextTools(() => harness.value),
+			contextTools(session, () => harness.value),
 		);
 	});
 	contribute(host, workspacePlugin.id("policy"), (self) => {

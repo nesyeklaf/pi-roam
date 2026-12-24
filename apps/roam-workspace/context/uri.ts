@@ -5,13 +5,23 @@
 //   workspace://file/src/a.ts#L10-L20     a file where the conversation works, some lines of it
 //   workspace://file//etc/hosts           a full path (C:/… and //server/share/… on Windows)
 //   workspace://changes/  …/changes/src   the uncommitted changes, all or below a path
+//   workspace://terminal/<id>             a terminal's output as far as it is kept
+//   workspace://terminal/<id>/command/4   one command run in it: its text, output and exit code
+//   workspace://terminal/<id>/failed      the last command that failed there, as of the read
 //   workspace://snapshot/<id>             what a reference read once, kept as it was
 
 /** What an address names. A path is written with `/`: relative to where the conversation works, or full. */
 export type Ref =
 	| { readonly kind: "file"; readonly path: string; readonly lines?: Lines }
 	| { readonly kind: "changes"; readonly path?: string }
+	| { readonly kind: "terminal"; readonly terminal: string; readonly part: TerminalPart }
 	| { readonly kind: "snapshot"; readonly id: string };
+
+/** What of a terminal: all its output, a command by its number, or the last one that failed. */
+export type TerminalPart =
+	| { readonly kind: "all" }
+	| { readonly kind: "command"; readonly n: number }
+	| { readonly kind: "failed" };
 
 /** Lines of a file, 1-based, both ends included. */
 export type Lines = { readonly from: number; readonly to: number };
@@ -33,6 +43,11 @@ export function formatRef(ref: Ref): string {
 		}
 		case "changes":
 			return `${SCHEME}changes/${ref.path === undefined ? "" : escaped(ref.path)}`;
+		case "terminal": {
+			const { part } = ref;
+			const rest = part.kind === "all" ? "" : part.kind === "failed" ? "/failed" : `/command/${part.n}`;
+			return `${SCHEME}terminal/${ref.terminal}${rest}`;
+		}
 		case "snapshot":
 			return `${SCHEME}snapshot/${ref.id}`;
 	}
@@ -59,6 +74,17 @@ export function parseRef(uri: string): Ref | undefined {
 			const path = pathIn(rest);
 			return path === undefined ? undefined : { kind: "changes", path };
 		}
+		case "terminal": {
+			const found = /^([A-Za-z0-9_-]{1,64})(?:\/(failed)|\/command\/([1-9]\d{0,8}))?$/.exec(rest);
+			if (fragment !== undefined || found?.[1] === undefined) return undefined;
+			const [, terminal, failed, n] = found;
+			if (failed !== undefined) return { kind: "terminal", terminal, part: { kind: "failed" } };
+			return {
+				kind: "terminal",
+				terminal,
+				part: n === undefined ? { kind: "all" } : { kind: "command", n: Number(n) },
+			};
+		}
 		case "snapshot":
 			return fragment === undefined && /^[0-9a-f-]{36}$/.test(rest) ? { kind: "snapshot", id: rest } : undefined;
 		default:
@@ -77,6 +103,8 @@ export function refLabel(ref: Ref): string {
 		}
 		case "changes":
 			return ref.path ?? "";
+		case "terminal":
+			return ref.part.kind === "command" ? `#${ref.part.n}` : ref.terminal.slice(-6);
 		case "snapshot":
 			return ref.id.slice(-6);
 	}

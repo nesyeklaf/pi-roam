@@ -19,6 +19,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { Terminals } from "@earendil-works/pi-roam/v1/terminals";
 import {
 	type Browser,
 	DESKTOP,
@@ -114,6 +115,10 @@ export async function world(
 		},
 		close: async () => {
 			try {
+				// A shell holds its folder on Windows, and outlives the page and the server.
+				await page.server.host.root((ctx) => endTerminals(made.session as SessionId, ctx), context, {
+					principal: page.as,
+				});
 				await page.close(context);
 			} finally {
 				// A program of the case may still hold the folder on Windows for a moment.
@@ -121,6 +126,13 @@ export async function world(
 			}
 		},
 	};
+}
+
+/** Ends every terminal of `session`. */
+export async function endTerminals(session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<void> {
+	const terminals = await ctx.get(Terminals, { session });
+	const { rows } = await until(terminals.terminals, () => true, within("the session's terminals", ctx));
+	for (const { terminal } of rows) await terminals.close({ terminal, force: true }, ctx);
 }
 
 /** The server's errors but the one every Windows server has: Pi Roam has no SSH hosts there yet. */
@@ -167,7 +179,7 @@ export async function press(
 	await w.b.call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
 
-const KEYS: Readonly<Record<string, number>> = { Home: 36, End: 35, ArrowDown: 40, ArrowUp: 38, Escape: 27 };
+const KEYS: Readonly<Record<string, number>> = { Home: 36, End: 35, ArrowDown: 40, ArrowUp: 38, Escape: 27, Enter: 13 };
 
 /** Puts the caret at line `line`'s start and types `text` there. */
 export async function typeAt(w: World, line: number, text: string): Promise<void> {

@@ -220,7 +220,7 @@ function AddRef({
 	const works = useConversationLocation(session, where.conversation);
 	const location = works.kind === "ready" ? (works.chosen ?? undefined) : undefined;
 	const changes = location === undefined ? [] : [{ uri: CHANGES, as: "snapshot" as const, at: location }];
-	const offered = [...(shown?.files ?? []), ...changes].filter(
+	const offered = [...(shown?.refs ?? []), ...changes].filter(
 		({ uri }) => !attached.refs.some((ref) => ref.uri === uri),
 	);
 	if (offered.length === 0) return null;
