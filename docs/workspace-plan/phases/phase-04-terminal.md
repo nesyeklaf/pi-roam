@@ -1,6 +1,6 @@
 # Phase 04: terminal multiplexer
 
-Status: built and checked live. Open: the existing suite with C3 in it (see Exit).
+Status: done.
 
 ## Work
 
@@ -26,7 +26,8 @@ Both shown, see Evidence.
 ## Exit
 
 - [x] `npm run check` passes here and at the root; new tests pass
-- [ ] No new failures in the existing suite with C3: running in WSL
+- [x] The existing suite with C3 in it, in WSL: one new failure, `mutation-paths`. C3 had moved the line two mutation rules name.
+      Rules corrected, one added for typing; all three catch their mutation, and the test passes. `place-picker` passed
 - [x] Checked live in a running Pi (`--dir`), at 1500 and 390 wide
 - [x] This file, STATUS, ARCHITECTURE and DECISIONS updated, work committed
 

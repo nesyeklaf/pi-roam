@@ -9,6 +9,7 @@ import {
 	DescriptionIcon,
 	FolderOpenIcon,
 	LockIcon,
+	PublicIcon,
 	pageHold,
 	requestForm,
 	TerminalIcon,
@@ -16,7 +17,10 @@ import {
 	ViewColumn2Icon,
 } from "@earendil-works/pi-roam/v1/web";
 import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
-import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart, SessionParts, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { BrowserPaneView, BrowserSurface } from "./browser/browser-surface.tsx";
+import { BrowserPane } from "./browser/contract.web.ts";
+import { pageRoute } from "./browser/page-route.ts";
 import { ContextBar } from "./context/context-bar.tsx";
 import { POLICY_READ, PolicySettings } from "./context/policy-settings.tsx";
 import { contextMentionPages } from "./context/ref-web.tsx";
@@ -67,7 +71,11 @@ export default defineFacet((host, self) => {
 		switches: WORKSPACE_SWITCHES,
 		note: messages.message("toolsNote"),
 		hiddenLine: messages.message("toolsHidden"),
-		labels: { read: { label: messages.message("toolRead") } },
+		labels: {
+			read: { label: messages.message("toolRead") },
+			"browser-inspect": { label: messages.message("toolBrowserInspect") },
+			"browser-act": { label: messages.message("toolBrowserAct"), line: messages.message("toolBrowserActLine") },
+		},
 	});
 	pageHold(self, ModeSwitch);
 	for (const each of [
@@ -112,6 +120,26 @@ export default defineFacet((host, self) => {
 		// Drawing it again attaches anew and loses the page's scrollback.
 		keepMounted: true,
 	});
+	workspaceSurface(self, {
+		surface: SURFACE.browser,
+		title: messages.message("browser"),
+		icon: PublicIcon,
+		component: BrowserSurface,
+		tabs: "each",
+		menu: true,
+		keepMounted: false,
+	});
+	self.contribute(SessionParts, [
+		sidePart({
+			token: BrowserPane,
+			title: messages.message("browser"),
+			icon: PublicIcon,
+			component: BrowserPaneView,
+			route: pageRoute,
+			tabs: "each",
+			opens: "open",
+		}),
+	]);
 	workspaceSurface(self, {
 		surface: SURFACE.thing,
 		title: messages.message("thing"),

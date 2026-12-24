@@ -15,6 +15,9 @@ unsent message stay as they are.
   works on.
 - **Terminals**: one per tab, split and arranged in the grid. The workspace knows each command, its output and its exit code, tells of a
   failure out of sight, and lets you search, attach or hand a command to Pi. PowerShell, bash and zsh.
+- **Browser**: a real Chrome, Edge or Chromium of this device, one page per tab, with a profile of its own per project. Attach a page, an
+  element you pick, its console, requests or a screenshot. Agents may look; before they act a person is asked. Nothing is
+  downloaded or uploaded, and "Keep from Pi" hides a page from the agents.
 - **Context bar** above the message: exactly what goes along with it, live or as a snapshot.
 - **Workspace permissions**: a thing you add to a project. The agents then ask before they change files or use other tools, and never
   read files that hold secrets. Commands are recognized by their text, best effort.

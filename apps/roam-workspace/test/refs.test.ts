@@ -10,23 +10,18 @@ import { describe, it } from "node:test";
 import { mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
 import { callAnswer } from "@earendil-works/pi-roam/v1/testing";
-import { RefMention, type RefMode, StateMention } from "../context/refs.ts";
+import { StateMention } from "../context/refs.ts";
 import { setupLine } from "../terminal/marks.ts";
-import { as, at, place, requests, results, SECRET, send, sessionOfScript, withAgents } from "./agents.ts";
+import { as, at, last, place, ref, requests, results, SECRET, send, sessionOfScript, withAgents } from "./agents.ts";
 import { endTerminals } from "./world.ts";
 
 withAgents();
-
-const ref = (uri: string, as: RefMode) => mentionPart(RefMention, { uri, as }, uri.slice(-20));
 
 /** A script that reads `uri` with the workspace's tool and answers what it got. */
 const reading = (uri: string, more: object = {}) =>
 	callAnswer("codemode", {
 		code: `return await tools.eysen__workspace__tools__read(${JSON.stringify({ uri, ...more })})`,
 	});
-
-/** The last request the model got. */
-const last = async () => (await requests()).at(-1)!;
 
 describe("a message's context", () => {
 	it("gives a live reference's address without its content, and the state as shown", async () => {

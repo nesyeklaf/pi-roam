@@ -22,6 +22,8 @@ import {
 	withRequestInvocation,
 } from "@earendil-works/pi-roam/v1/worker";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { actOf } from "../browser/browser-tools.ts";
+import { Browser } from "../browser/contract.ts";
 import { ActionApproval } from "../contract.ts";
 import { workspacePlugin } from "../plugin.ts";
 import { type Action, actionOf, type Decision, decide, type PolicyRules } from "./policy.ts";
@@ -41,71 +43,129 @@ export function policyHooks(
 	session: SessionId,
 	rules: readonly PolicyRules[],
 	harness: () => OpenHarness | undefined,
+	passes: Passes,
 ): NonNullable<Extension["hooks"]> {
-	return [
-		hook(ToolTask, {
-			beforeTool: async (call, api, context) => {
-				const action = await resolved(actionOf(call.name, call.arguments), harness(), api.conversationId, context);
-				const shown = shownOf(call.name, action, call.arguments);
-				const asked = await api.memo<Asked>(ASKED, context);
-				if (asked !== undefined && asked.shown !== shown)
-					return { block: "The call changed after a person was asked about it." };
-				const decision = decide(rules, action);
-				if (decision.kind !== "ask") {
-					if (asked !== undefined) await withdraw(session, asked.request, context);
-					return decision.kind === "allow" ? undefined : { block: refused(decision) };
-				}
-				if (shown.length > SHOWN_MAX)
-					return {
-						block: `Workspace permissions: this call is too long to show a person (${shown.length} characters).`,
-					};
-				const settled =
-					asked === undefined ? undefined : await api.readSignal(RequestSettled, asked.request, context);
-				if (settled?.kind === "value") return answered(settled.value);
-				const gated = { conversationId: api.conversationId, callId: call.id, taskId: api.taskId };
-				let receipt: Awaited<ReturnType<typeof raiseAsAgents>>;
-				try {
-					receipt = await raiseAsAgents(
-						ActionApproval,
-						{
-							input: { action: shown, because: decision.because },
-							why: `Workspace permissions: ${decision.because}.`,
-						},
-						withRequestInvocation(gated, context),
-					);
-				} catch (error) {
-					// A pass while the type isn't back (its plugin reloading) waits on the request already asked.
-					if (asked === undefined) throw error;
-					return { sleep: { signals: [RequestSettled.key(asked.request)] } };
-				}
-				if (asked === undefined) await api.memo<Asked>(ASKED, { request: receipt.request, shown }, context);
-				// Closed with no wake to come (its session archived while it waited): refused, never parked for good.
-				if (receipt.status !== "open" && receipt.status !== "resolved") return answered({ status: receipt.status });
-				return { sleep: { signals: [RequestSettled.key(receipt.request)] } };
-			},
-		}),
-		hook(GenerationTask, {
-			beforeRequest: ({ messages }) => {
-				const kept = messages.map(withoutSecretMentions);
-				return kept.some((message, index) => message !== messages[index]) ? { messages: kept } : undefined;
-			},
-		}),
-		// A summary is asked of a model with the entries as stored, past `beforeRequest`, and a hook can't change them: none
-		// is made of a secret. The conversation then stays as long as it is.
-		hook(CompactionTask, {
-			beforeCompact: ({ messages }) =>
-				messages.some((message) => withoutSecretMentions(message) !== message) ? { kind: "decline" } : undefined,
-		}),
-	];
+	const held: Held = { session, rules, harness, passes };
+	return [hook(ToolTask, { beforeTool: (call, api, context) => gate(call, api, context, held) }), ...secretHooks];
 }
+
+/**
+ * Asks before an act in the browser where no workspace permissions are held (`held` says whether some are: then their own
+ * hook decides). The browser is this plugin's own, so it acts nowhere before somebody allowed it.
+ */
+export function browserHook(
+	session: SessionId,
+	held: () => boolean,
+	harness: () => OpenHarness | undefined,
+	passes: Passes,
+): NonNullable<Extension["hooks"]>[number] {
+	return hook(ToolTask, {
+		beforeTool: async (call, api, context) => {
+			if (actionOf(call.name, call.arguments).kind !== "browser" || held()) return undefined;
+			return gate(call, api, context, { session, rules: [], harness, passes });
+		},
+	});
+}
+
+/**
+ * The browser acts a hook let by and that are about to run, by their task, each with what it was then. The tool runs none
+ * that isn't here, so an act no hook saw (the permissions changing at that moment, a hook missing) is refused instead of
+ * done; and the server does it only while it is still the same act, as a page may change under it.
+ */
+export type Passes = Map<Parameters<BeforeTool>[1]["taskId"], Pass>;
+
+/** An act as it was let by: its words, and why it asked whatever the rules. */
+export type Pass = Pick<Extract<Action, { readonly kind: "browser" }>, "what" | "always">;
+
+type Held = {
+	readonly session: SessionId;
+	readonly rules: readonly PolicyRules[];
+	readonly harness: () => OpenHarness | undefined;
+	readonly passes: Passes;
+};
+type BeforeTool = NonNullable<Parameters<typeof hook<typeof ToolTask>>[1]["beforeTool"]>;
+
+/** Decides one call by the rules: lets it by, refuses it, or parks it until a person answered. */
+async function gate(
+	call: Parameters<BeforeTool>[0],
+	api: Parameters<BeforeTool>[1],
+	context: Context,
+	{ session, rules, harness, passes }: Held,
+): Promise<Awaited<ReturnType<BeforeTool>>> {
+	const action = await resolved(actionOf(call.name, call.arguments), call.arguments, {
+		session,
+		open: harness(),
+		conversation: api.conversationId,
+		context,
+	});
+	const shown = shownOf(call.name, action, call.arguments);
+	const asked = await api.memo<Asked>(ASKED, context);
+	if (asked !== undefined && asked.shown !== shown)
+		return { block: "The call changed after a person was asked about it." };
+	const decision = decide(rules, action);
+	if (decision.kind !== "ask") {
+		if (asked !== undefined) await withdraw(session, asked.request, context);
+		if (decision.kind !== "allow") return { block: refused(decision) };
+		if (action.kind === "browser") passes.set(api.taskId, passOf(action));
+		return undefined;
+	}
+	if (shown.length > SHOWN_MAX)
+		return {
+			block: `Workspace permissions: this call is too long to show a person (${shown.length} characters).`,
+		};
+	const settled = asked === undefined ? undefined : await api.readSignal(RequestSettled, asked.request, context);
+	if (settled?.kind === "value") {
+		const answer = answered(settled.value);
+		if (answer === undefined && action.kind === "browser") passes.set(api.taskId, passOf(action));
+		return answer;
+	}
+	const gated = { conversationId: api.conversationId, callId: call.id, taskId: api.taskId };
+	let receipt: Awaited<ReturnType<typeof raiseAsAgents>>;
+	try {
+		receipt = await raiseAsAgents(
+			ActionApproval,
+			{
+				input: { action: shown, because: decision.because },
+				why: `Workspace permissions: ${decision.because}.`,
+			},
+			withRequestInvocation(gated, context),
+		);
+	} catch (error) {
+		// A pass while the type isn't back (its plugin reloading) waits on the request already asked.
+		if (asked === undefined) throw error;
+		return { sleep: { signals: [RequestSettled.key(asked.request)] } };
+	}
+	if (asked === undefined) await api.memo<Asked>(ASKED, { request: receipt.request, shown }, context);
+	// Closed with no wake to come (its session archived while it waited): refused, never parked for good.
+	if (receipt.status !== "open" && receipt.status !== "resolved") return answered({ status: receipt.status });
+	return { sleep: { signals: [RequestSettled.key(receipt.request)] } };
+}
+
+const passOf = ({ what, always }: Pass): Pass => ({ what, always });
+
+/** Keep what Pi's own file mentions read of secrets from every model. */
+const secretHooks: NonNullable<Extension["hooks"]> = [
+	hook(GenerationTask, {
+		beforeRequest: ({ messages }) => {
+			const kept = messages.map(withoutSecretMentions);
+			return kept.some((message, index) => message !== messages[index]) ? { messages: kept } : undefined;
+		},
+	}),
+	// A summary is asked of a model with the entries as stored, past `beforeRequest`, and a hook can't change them: none
+	// is made of a secret. The conversation then stays as long as it is.
+	hook(CompactionTask, {
+		beforeCompact: ({ messages }) =>
+			messages.some((message) => withoutSecretMentions(message) !== message) ? { kind: "decline" } : undefined,
+	}),
+];
 
 /** `action` with a file's path resolved on the machine conversation `conversation` works on; a new file by its folder. */
 async function resolved(
 	action: Action,
-	open: OpenHarness | undefined,
-	conversation: Parameters<typeof conversationKey>[0],
-	context: Context,
+	args: Readonly<Record<string, unknown>>,
+	{ session, open, conversation, context }: Around,
 ): Promise<Action> {
+	if (action.kind === "browser") return judged(session, args, context);
 	if (action.kind !== "read" && action.kind !== "write") return action;
 	// The path as written names a secret: no look at the machine changes that.
 	if (open === undefined || secretPath(action.path) !== undefined) return action;
@@ -116,11 +176,30 @@ async function resolved(
 	return real.ok ? { ...action, path: real.value } : action;
 }
 
+/** Where a call is made. */
+type Around = {
+	readonly session: SessionId;
+	readonly open: OpenHarness | undefined;
+	readonly conversation: Parameters<typeof conversationKey>[0];
+	readonly context: Context;
+};
+
+/** What an act in the browser is, by what is on the page now. */
+async function judged(session: SessionId, args: Readonly<Record<string, unknown>>, context: Context): Promise<Action> {
+	const act = actOf(args);
+	if (typeof act === "string") return { kind: "never", because: act };
+	const answer = await chord(async (ctx) => (await ctx.get(Browser, { session })).judge({ act }, ctx), context);
+	return answer.kind === "refused"
+		? { kind: "never", because: answer.reason }
+		: { kind: "browser", what: answer.what, always: answer.always };
+}
+
 /** What a person reads of a call: the file and what is written, the command, or the tool with its arguments. */
 function shownOf(tool: string, action: Action, args: Readonly<Record<string, unknown>>): string {
 	switch (action.kind) {
 		case "free":
 		case "read":
+		case "never":
 			return "";
 		case "write": {
 			const { path: _path, ...change } = args;

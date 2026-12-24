@@ -92,3 +92,12 @@ one line into its shell. It makes the shell print the OSC 133 marks terminals sh
 Every mark carries a key made from the terminal's id, and one without it is ignored. So a file or a web answer printed there can't
 end a command or pretend it worked. The key is no secret: a program that reads the shell's setup could forge marks.
 Rejected: marks by the daemon at the start of a shell (a core change, and one per shell), and guessing prompts from the text.
+
+## D-020 Agents never act in the browser unasked, also without workspace permissions
+2026-12-24. Accepted. Other tools are held back only in projects that opted in (D-010). The browser is new and this plugin's own, so
+its actions always go through the gate. The tool runs only acts the gate let by, and the server compares what the act is with what
+was allowed right before it does it. Looking is free, except for pages a person hid.
+
+## D-021 A profile per project, kept outside the repository
+2026-12-24. Accepted. Every session of a project shares sign-ins, history and bookmarks. The folder is in Pi's data directory. Anyone who
+may use this device in the project can use what is signed in there, so "Delete browsing data" is in every page's menu.

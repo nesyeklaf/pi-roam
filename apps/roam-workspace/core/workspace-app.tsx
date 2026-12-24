@@ -46,6 +46,9 @@ import {
 	SessionSideProvider,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { memo, useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { PageId } from "../browser/contract.ts";
+import { pageName, pageOf, pagesNow } from "../browser/pages-now.ts";
+import { WatchPages } from "../browser/watch-pages.tsx";
 import { PublishShown } from "../context/publish-shown.tsx";
 import { SearchPage, SearchWorkspace } from "../context/search.tsx";
 import { type Mode, WorkspaceApp } from "../contract.ts";
@@ -164,6 +167,7 @@ function SessionWorkspaceView({
 						<EditorCommands open={act.open} session={session} />
 						<TerminalCommands focused={terminalIn(arrangement)} />
 						<WatchTerminals arrangement={arrangement} open={act.open} session={session} />
+						<WatchPages open={act.open} session={session} />
 						<LayoutMenu
 							act={act}
 							mode={mode}
@@ -225,7 +229,7 @@ function Grid({
 	const text = useMessageText();
 	const { tree, views, focused } = arrangement;
 	const dirty = useSyncExternalStore(openFiles.subscribe, openFiles.dirty);
-	const terminals = useTerminalTitles(views);
+	const titles = useTitles(views);
 	const chat = useMemo(
 		() => <ChatPane location={location} main={main} session={session} />,
 		[location, main, session],
@@ -239,7 +243,7 @@ function Grid({
 			const file = fileOf(view);
 			shown.push({
 				pane,
-				title: `${file !== undefined && dirty.has(fileKey(file)) ? "● " : ""}${terminals.get(pane) ?? surface.tabTitle?.(view.piece) ?? text(surface.title)}`,
+				title: `${file !== undefined && dirty.has(fileKey(file)) ? "● " : ""}${titles.get(pane) ?? surface.tabTitle?.(view.piece) ?? text(surface.title)}`,
 				icon: surface.icon,
 				closable: true,
 				keepMounted: surface.keepMounted,
@@ -249,7 +253,7 @@ function Grid({
 			});
 		}
 		return shown;
-	}, [views, surfaces, chat, dirty, terminals, t, text, act, main, session]);
+	}, [views, surfaces, chat, dirty, titles, t, text, act, main, session]);
 	const offered = useMemo(
 		() =>
 			[...surfaces.values()].filter(
@@ -276,19 +280,23 @@ function Grid({
 	);
 }
 
-/** The titles of the terminals' tabs, by pane; the same map while none changed. */
-function useTerminalTitles(views: Arrangement["views"]): ReadonlyMap<PaneId, string> {
+/** The titles of the terminals' and web pages' tabs, by pane; the same map while none changed. */
+function useTitles(views: Arrangement["views"]): ReadonlyMap<PaneId, string> {
 	const { t } = useMessages(messages);
 	const all = useSyncExternalStore(terminalsNow.subscribe, terminalsNow.all);
+	const pages = useSyncExternalStore(pagesNow.subscribe, pagesNow.all);
 	const titles = useMemo(() => {
 		const found = new Map<PaneId, string>();
 		for (const [pane, view] of Object.entries(views) as [PaneId, View][]) {
+			const row = pages.get(pageOf(view) as PageId);
+			const name = row === undefined ? "" : pageName(row);
+			if (name !== "") found.set(pane, name.slice(0, 60));
 			if (terminalOf(view) === undefined) continue;
 			const title = terminalTitle(all, view.piece, (n) => t("terminalNumber", n));
 			if (title !== undefined) found.set(pane, title);
 		}
 		return found;
-	}, [all, views, t]);
+	}, [all, pages, views, t]);
 	const [kept, setKept] = useState(titles);
 	const same = kept.size === titles.size && [...titles].every(([pane, title]) => kept.get(pane) === title);
 	if (!same) setKept(titles);

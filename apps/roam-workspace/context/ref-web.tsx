@@ -13,6 +13,9 @@ import { TerminalsPane } from "@earendil-works/pi-roam/v1/web/terminals";
 import type { SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
 import { useLayoutEffect } from "react";
+import type { PageId } from "../browser/contract.ts";
+import { BrowserPane } from "../browser/contract.web.ts";
+import { pageName, pagesNow } from "../browser/pages-now.ts";
 import { fileKey, openFiles } from "../editor/open-files.ts";
 import { messages } from "../messages.ts";
 import { failed } from "../terminal/marks.ts";
@@ -54,6 +57,7 @@ export function opening(uri: string, location: Location | undefined): ((side: Se
 			side.open(TerminalsPane, terminal);
 		};
 	}
+	if (ref?.kind === "browser") return (side) => side.open(BrowserPane, ref.page as PageId);
 	const file = fileAt(uri, location);
 	if (file === undefined) return undefined;
 	const lines = ref?.kind === "file" ? ref.lines : undefined;
@@ -71,6 +75,7 @@ export function opening(uri: string, location: Location | undefined): ((side: Se
 export function labelOf(uri: string, changes: string): string {
 	const ref = parseRef(uri);
 	if (ref?.kind === "terminal") return terminalLabel(ref) ?? refLabel(ref);
+	if (ref?.kind === "browser") return pageLabel(ref);
 	return (ref === undefined ? uri : refLabel(ref)) || changes;
 }
 
@@ -93,6 +98,13 @@ function terminalLabel(ref: TerminalRef): string | undefined {
 		.find((command) => command.n === n)
 		?.text.split("\n")[0]
 		?.slice(0, 60);
+}
+
+/** A web page's name with the part of it. */
+function pageLabel(ref: Extract<Ref, { readonly kind: "browser" }>): string {
+	const row = pagesNow.all().get(ref.page as PageId);
+	const name = (row === undefined ? "" : pageName(row).slice(0, 50)) || refLabel({ ...ref, part: { kind: "page" } });
+	return ref.part.kind === "page" ? name : `${name} · ${ref.part.kind === "element" ? refLabel(ref) : ref.part.kind}`;
 }
 
 /** The `@` list's workspace group in a session; nothing elsewhere. */

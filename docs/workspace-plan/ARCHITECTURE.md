@@ -109,6 +109,10 @@ buffer started from. `AgentFiles` is the event path from the agents' file tools 
 `MarkReader` turns it into commands. `terminalsNow` holds the result for tabs, bar, notices and context. The session's worker reads
 the marks anew for the agent, so no page has to be open.
 
+**Browser (built).** `Browsers` holds one Chrome per project and each session's pages; a page is live only once somebody looks.
+People hold `Browser` for state and calls, and a socket for pictures and input. Agents reach the same pages by `read`, `judge` and
+`act`. The gate judges, the server judges again and acts (D-020).
+
 ## 6. Contracts
 
 **References (built).** `workspace://<surface>/<path>[#fragment]` parses to a tagged union and formats back to the same text

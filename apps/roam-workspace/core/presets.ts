@@ -102,6 +102,9 @@ const LAYOUTS: Readonly<Record<Preset | "review", Part>> = {
 	},
 };
 
+/** The surfaces with a tab per piece. */
+const EACH: ReadonlySet<string> = new Set<keyof typeof SURFACE>(["editor", "terminals", "browser"]);
+
 /** The arrangement of built-in layout `name`, the chat in focus. */
 export function presetArrangement(name: Preset | "review"): Arrangement {
 	const views: Record<PaneId, View> = {};
@@ -112,7 +115,7 @@ export function presetArrangement(name: Preset | "review"): Arrangement {
 				if (tab === "chat") return CHAT;
 				const view: View = {
 					surface: SURFACE[tab],
-					tabs: tab === "editor" || tab === "terminals" ? "each" : "one",
+					tabs: EACH.has(tab) ? "each" : "one",
 					piece: [],
 				};
 				views[paneOf(view)] = view;

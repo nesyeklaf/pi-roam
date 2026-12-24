@@ -175,11 +175,21 @@ export async function press(
 		windowsVirtualKeyCode: code,
 		modifiers: (ctrl ? 2 : 0) + (shift ? 8 : 0),
 	};
-	await w.b.call("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
+	// Without its character, Enter submits no form.
+	const typed = key === "Enter" ? { type: "keyDown", text: "\r" } : { type: "rawKeyDown" };
+	await w.b.call("Input.dispatchKeyEvent", { ...typed, ...event });
 	await w.b.call("Input.dispatchKeyEvent", { type: "keyUp", ...event });
 }
 
-const KEYS: Readonly<Record<string, number>> = { Home: 36, End: 35, ArrowDown: 40, ArrowUp: 38, Escape: 27, Enter: 13 };
+const KEYS: Readonly<Record<string, number>> = {
+	Home: 36,
+	End: 35,
+	ArrowDown: 40,
+	ArrowUp: 38,
+	Escape: 27,
+	Enter: 13,
+	Backspace: 8,
+};
 
 /** Puts the caret at line `line`'s start and types `text` there. */
 export async function typeAt(w: World, line: number, text: string): Promise<void> {

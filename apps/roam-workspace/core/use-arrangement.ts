@@ -60,7 +60,8 @@ export function useArrangement(project: WorkspaceId, mode: Mode) {
 		return {
 			edit: (edit) => change((now) => edited(now, edit)),
 			focus: (pane) => change((now) => focusPane(now, pane)),
-			close: (panes) => change((now) => closeViews(now, panes, [SURFACE.editor, SURFACE.terminals])),
+			close: (panes) =>
+				change((now) => closeViews(now, panes, [SURFACE.editor, SURFACE.terminals, SURFACE.browser])),
 			open: (view, how) => change((now) => openView(now, view, how)),
 			piece: (pane, piece) => change((now) => movedTo(now, pane, piece)),
 			zoom: () => change(toggledZoom),

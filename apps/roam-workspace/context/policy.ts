@@ -2,7 +2,7 @@
 // Pure: the worker's gate and the tests share it.
 //
 // Reading is free but for secrets, which are never read. Changing files, other plugins' and servers' tools, and the
-// browser ask, unless a rule allows them. Shell commands follow their own rule (allowed from the start, the owner's
+// browser ask, unless a rule allows them; passwords, sign-in pages and weighty buttons there always do. Shell commands follow their own rule (allowed from the start, the owner's
 // choice: docs/workspace-plan/DECISIONS.md D-009). Two things always ask, whatever the rules: a command recognized as
 // destructive, and anything writing to or naming a secret. Recognizing a command is best effort, no sandbox.
 
@@ -34,7 +34,9 @@ export type Action =
 	| { readonly kind: "write"; readonly path: string }
 	| { readonly kind: "run"; readonly command: string }
 	| { readonly kind: "tool"; readonly tool: string }
-	| { readonly kind: "browser"; readonly what: string };
+	/** An act on a web page; what it is exactly, and why it asks whatever the rules, only the browser knows. */
+	| { readonly kind: "browser"; readonly what: string; readonly always: string | null }
+	| { readonly kind: "never"; readonly because: string };
 
 /** The policy's answer; `because` is read by the person asked and by the model. */
 export type Decision =
@@ -44,8 +46,12 @@ export type Decision =
 
 const ALLOW: Decision = { kind: "allow" };
 
-/** What `rules` answer to `action`: with several (a policy per place), each must allow it, the strictest wins. */
+/**
+ * What `rules` answer to `action`: with several (a policy per place), each must allow it, the strictest wins. Without any
+ * nothing is held back but the browser: it is this plugin's own, and acts nowhere before somebody allowed it.
+ */
 export function decide(rules: readonly PolicyRules[], action: Action): Decision {
+	if (rules.length === 0 && action.kind !== "browser" && action.kind !== "never") return ALLOW;
 	switch (action.kind) {
 		case "free":
 			return ALLOW;
@@ -68,7 +74,11 @@ export function decide(rules: readonly PolicyRules[], action: Action): Decision 
 		case "tool":
 			return allowed(rules, "tools", "the tool is not Pi Roam's own");
 		case "browser":
+			if (action.always !== null) return { kind: "ask", because: action.always };
+			if (rules.length === 0) return { kind: "ask", because: "it acts on a web page" };
 			return allowed(rules, "browser", "it acts on a web page");
+		case "never":
+			return { kind: "deny", because: action.because };
 	}
 }
 
@@ -104,6 +114,9 @@ export function destructive(command: string): string | undefined {
 	return DESTRUCTIVE.find(([pattern]) => pattern.test(command))?.[1];
 }
 
+/** The tool acting in the workspace's browser. */
+const BROWSER_ACT = "eysen__workspace__tools__browser_act";
+
 /** Pi Roam's own tools that act on the machine rather than on Pi's things, by the name they are installed under. */
 const TERMINALS = "pi__terminals__tools__";
 
@@ -126,6 +139,8 @@ export function actionOf(tool: string, args: Readonly<Record<string, unknown>>):
 		case "codemode":
 			// The calls a script makes pass the gate one by one.
 			return { kind: "free" };
+		case BROWSER_ACT:
+			return { kind: "browser", what: "", always: null };
 		case `${TERMINALS}open`:
 			return { kind: "run", command: text("command") };
 		case `${TERMINALS}send`:

@@ -8,6 +8,9 @@
 //   workspace://terminal/<id>             a terminal's output as far as it is kept
 //   workspace://terminal/<id>/command/4   one command run in it: its text, output and exit code
 //   workspace://terminal/<id>/failed      the last command that failed there, as of the read
+//   workspace://browser/<id>              a web page of the session, as an outline of what is on it
+//   workspace://browser/<id>/console      its console; also /network, /selection, /screenshot
+//   workspace://browser/<id>/element/<s>  one element of it, by its CSS selector
 //   workspace://snapshot/<id>             what a reference read once, kept as it was
 
 /** What an address names. A path is written with `/`: relative to where the conversation works, or full. */
@@ -15,7 +18,15 @@ export type Ref =
 	| { readonly kind: "file"; readonly path: string; readonly lines?: Lines }
 	| { readonly kind: "changes"; readonly path?: string }
 	| { readonly kind: "terminal"; readonly terminal: string; readonly part: TerminalPart }
+	| { readonly kind: "browser"; readonly page: string; readonly part: BrowserPart }
 	| { readonly kind: "snapshot"; readonly id: string };
+
+/** What of a web page: what is on it, one element, its console or requests, what is selected, its picture. */
+export type BrowserPart =
+	| { readonly kind: "page" | (typeof PAGE_PARTS)[number] }
+	| { readonly kind: "element"; readonly selector: string };
+
+const PAGE_PARTS = ["console", "network", "selection", "screenshot"] as const;
 
 /** What of a terminal: all its output, a command by its number, or the last one that failed. */
 export type TerminalPart =
@@ -47,6 +58,16 @@ export function formatRef(ref: Ref): string {
 			const { part } = ref;
 			const rest = part.kind === "all" ? "" : part.kind === "failed" ? "/failed" : `/command/${part.n}`;
 			return `${SCHEME}terminal/${ref.terminal}${rest}`;
+		}
+		case "browser": {
+			const { part } = ref;
+			const rest =
+				part.kind === "page"
+					? ""
+					: part.kind === "element"
+						? `/element/${escaped(part.selector)}`
+						: `/${part.kind}`;
+			return `${SCHEME}browser/${ref.page}${rest}`;
 		}
 		case "snapshot":
 			return `${SCHEME}snapshot/${ref.id}`;
@@ -85,6 +106,18 @@ export function parseRef(uri: string): Ref | undefined {
 				part: n === undefined ? { kind: "all" } : { kind: "command", n: Number(n) },
 			};
 		}
+		case "browser": {
+			const found = /^([A-Za-z0-9_-]{1,64})(?:\/([a-z]+))?(?:\/(.+))?$/.exec(rest);
+			if (fragment !== undefined || found?.[1] === undefined) return undefined;
+			const [, page, named, text] = found;
+			if (named === "element" && text !== undefined) {
+				const selector = decoded(text);
+				return selector === undefined ? undefined : { kind: "browser", page, part: { kind: "element", selector } };
+			}
+			if (named === undefined && text === undefined) return { kind: "browser", page, part: { kind: "page" } };
+			const kind = PAGE_PARTS.find((each) => each === named);
+			return kind === undefined || text !== undefined ? undefined : { kind: "browser", page, part: { kind } };
+		}
 		case "snapshot":
 			return fragment === undefined && /^[0-9a-f-]{36}$/.test(rest) ? { kind: "snapshot", id: rest } : undefined;
 		default:
@@ -105,6 +138,8 @@ export function refLabel(ref: Ref): string {
 			return ref.path ?? "";
 		case "terminal":
 			return ref.part.kind === "command" ? `#${ref.part.n}` : ref.terminal.slice(-6);
+		case "browser":
+			return ref.part.kind === "element" ? ref.part.selector.slice(-40) : ref.page.slice(-6);
 		case "snapshot":
 			return ref.id.slice(-6);
 	}
@@ -149,6 +184,15 @@ function escaped(path: string): string {
 
 function percent(char: string): string {
 	return `%${char.charCodeAt(0).toString(16).toUpperCase()}`;
+}
+
+/** The selector `text` writes, or `undefined` for a malformed escape. */
+function decoded(text: string): string | undefined {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return undefined;
+	}
 }
 
 /** The path `text` writes, or `undefined`: a malformed escape, no name, `.` or `..`, a control character, a hidden `/`. */

@@ -29,7 +29,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { defineMentionType } from "@earendil-works/pi-roam/v1/mentions";
+import { defineMentionType, mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { makeThing, makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentConversation, AgentKind, type SendPart, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -43,6 +43,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
+import { RefMention, type RefMode } from "../context/refs.ts";
 import { PolicyKind } from "../contract.ts";
 
 const PLUGIN = fileURLToPath(new URL("../", import.meta.url));
@@ -214,3 +215,9 @@ export function asServer<T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Prom
 export async function as<T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>): Promise<T> {
 	return (await t.client(owner, context)).root(fn, context);
 }
+
+/** A message's reference to `uri`. */
+export const ref = (uri: string, as: RefMode) => mentionPart(RefMention, { uri, as }, uri.slice(-20));
+
+/** The last request the model got. */
+export const last = async () => (await requests()).at(-1)!;

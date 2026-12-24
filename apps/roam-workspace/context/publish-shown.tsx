@@ -1,11 +1,15 @@
 // Publishes what a session's workspace shows (`ShownNow`) while it is on the page: its state's text, its open files with
-// the lines selected in them, and its terminals. A component of its own, so a selection growing renders nothing else of the workspace.
+// the lines selected in them, its terminals and its web pages. A component of its own, so a selection growing renders
+// nothing else of the workspace.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { Location } from "@earendil-works/pi-roam/v1/harness";
 import type { TerminalId } from "@earendil-works/pi-roam/v1/terminals";
 import { useMessageText, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { pageRef } from "../browser/browser-surface.tsx";
+import type { PageId } from "../browser/contract.ts";
+import { pageOf, pagesNow } from "../browser/pages-now.ts";
 import type { Mode } from "../contract.ts";
 import type { Arrangement, View } from "../core/layout.ts";
 import type { SurfaceMap } from "../core/surfaces.ts";
@@ -36,6 +40,7 @@ export function PublishShown({
 	// What the editor knows of its files, as one text: a caret moving or a letter typed is no change of it.
 	const files = useSyncExternalStore(openFiles.subscribe, () => editing(arrangement));
 	const terminals = useSyncExternalStore(terminalsNow.subscribe, () => running(arrangement));
+	const pages = useSyncExternalStore(pagesNow.subscribe, () => browsing(arrangement));
 	const shown = useMemo((): Shown => {
 		if (surfaces === undefined) return null;
 		const known = new Map(
@@ -50,6 +55,12 @@ export function PublishShown({
 				return [terminal as TerminalId, rest];
 			}),
 		);
+		const open = new Map(
+			pages.split("\n").map((each) => {
+				const [page = "", ...rest] = each.split("\t");
+				return [page as PageId, rest];
+			}),
+		);
 		const refsOf = (view: View): readonly RefSubject[] => {
 			const terminal = terminalOf(view);
 			if (terminal !== undefined) {
@@ -59,6 +70,14 @@ export function PublishShown({
 					...commands.map((n) => terminalRef(terminal, { kind: "command", n: Number(n) })),
 					terminalRef(terminal, { kind: "all" }),
 				];
+			}
+			const page = pageOf(view);
+			if (page !== undefined) {
+				const [state] = open.get(page) ?? [];
+				// Kept from the agents: nothing of it is offered to a message.
+				return state === undefined || state === "hidden"
+					? []
+					: [pageRef(page, { kind: "page" }), pageRef(page, { kind: "console" })];
 			}
 			const file = fileOf(view);
 			if (file === undefined) return [];
@@ -90,6 +109,13 @@ export function PublishShown({
 							? `${uri} (last command failed: ${failure})`
 							: `${uri} (${state ?? "closed"})`;
 					}
+					const page = pageOf(view);
+					if (page !== undefined) {
+						// How it stands, never its title or address: those are the page's own words.
+						const [state = "closed", errors] = open.get(page) ?? [];
+						if (state === "hidden") return "a page kept from you";
+						return `${pageRef(page, { kind: "page" }).uri} (${state}${errors ? `, ${errors} console errors` : ""})`;
+					}
 					// The lines selected when there are some, else the file.
 					const address = refsOf(view)[0]?.uri;
 					return address !== undefined && unsaved(view) ? `${address} (unsaved edits)` : address;
@@ -97,7 +123,7 @@ export function PublishShown({
 			),
 			refs: Object.values(arrangement.views).flatMap(refsOf),
 		};
-	}, [arrangement, surfaces, location, mode, text, files, terminals]);
+	}, [arrangement, surfaces, location, mode, text, files, terminals, pages]);
 	useEffect(() => setShown(shown), [shown, setShown]);
 	// Gone from the page: nothing is in sight any more.
 	useEffect(() => () => setShown(null), [setShown]);
@@ -113,6 +139,17 @@ function running({ views }: Arrangement): string {
 			if (now === undefined) return [];
 			const { commands } = now;
 			return [[terminal, stateOf(now).kind, commands.at(-1)?.n, commands.findLast(failed)?.n].join("\t")];
+		})
+		.join("\n");
+}
+
+/** How the arrangement's web pages stand, with how many errors their consoles hold, as one text. */
+function browsing({ views }: Arrangement): string {
+	return Object.values(views)
+		.flatMap((view) => {
+			const page = pageOf(view);
+			const row = page === undefined ? undefined : pagesNow.all().get(page);
+			return row === undefined ? [] : [[page, row.hidden ? "hidden" : row.run.kind, row.errors || ""].join("\t")];
 		})
 		.join("\n");
 }

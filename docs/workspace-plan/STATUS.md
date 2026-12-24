@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 
-**Now:** phases 00 to 03 are done. Phase 04 is built and checked live; the existing suite runs in WSL with C3 in it.
-**Next step:** read that run (`~/pi-workspace/full.log`), then phase 05 (browser).
+**Now:** phases 00 to 05 are done.
+**Next step:** phase 06 (knowledge).
 
 | Phase | State |
 | --- | --- |
@@ -11,8 +11,8 @@ Updated: 2026-12-24. Branch: `feat/eysen-workspace`, local only.
 | [01 Foundation](phases/phase-01-foundation.md) | done |
 | [02 Context](phases/phase-02-context.md) | done |
 | [03 Editor](phases/phase-03-editor.md) | done |
-| [04 Terminal](phases/phase-04-terminal.md) | built, suite run open |
-| [05 Browser](phases/phase-05-browser.md) | not started |
+| [04 Terminal](phases/phase-04-terminal.md) | done |
+| [05 Browser](phases/phase-05-browser.md) | done |
 | [06 Knowledge](phases/phase-06-pkm.md) | not started |
 | [07 Intelligence](phases/phase-07-intelligence.md) | not started |
 

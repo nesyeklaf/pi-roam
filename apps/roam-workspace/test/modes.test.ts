@@ -75,9 +75,13 @@ describe("the modes of a session", { skip: BROWSER_SKIP }, () => {
 			await w.b.click("[data-workspace-save-act]");
 			await w.b.wait(`!${shows("[data-workspace-save-name]")}`);
 			await menu(w, '[data-workspace-preset="debugging"]');
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.terminal"`);
+			await w.b.wait(
+				`${surfaces}.join() === "eysen.workspace.browser,eysen.workspace.editor,eysen.workspace.terminal"`,
+			);
 			await w.page.open(w.at());
-			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.terminal"`);
+			await w.b.wait(
+				`${surfaces}.join() === "eysen.workspace.browser,eysen.workspace.editor,eysen.workspace.terminal"`,
+			);
 			await menu(w, '[data-workspace-saved="Quiet"]');
 			await w.b.wait(`${surfaces}.join() === "eysen.workspace.editor,eysen.workspace.explorer"`);
 			await menu(w, "[data-workspace-reset]");
