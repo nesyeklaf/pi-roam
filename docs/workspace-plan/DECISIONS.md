@@ -127,3 +127,21 @@ owner; another `Embedder` would add them). Without a server the search is by wor
 ## D-026 An agent never waits for a page without end
 2026-12-24. Accepted. Reading or acting on a web page gives up after 20 s. An act that got no answer is reported as "may still have
 happened", so the agent looks before it repeats it.
+
+## D-027 The product is Herdr in Pi Roam: the owner's correction
+2026-12-24. Accepted by the owner ("ja zu allem"). Phases 01 to 07 put the workspace inside one session. That was the wrong way round.
+
+- A **space** (a project or worktree) is the top unit. It holds many sessions, terminals, web pages and files. Supersedes D-004's
+  Chat/Workspace/Review switch in the title bar, which goes away.
+- The **sidebar** shows the same things in two views: by project, and by type (sessions, terminals, browser, notes). Both show what needs
+  the person, what works and what is done.
+- **Agents** are Pi sessions first. Others (Claude Code, Codex) run in a terminal; recognising their state comes later.
+- The **phone** gets a surface of its own, not a small desktop: what needs you first, then answer, approve, read a diff. One view at a
+  time, no splits, a key bar for the terminal.
+- Binding design sources: the review rulebook, taste book and Figma frame 07 of the owner's `agent-workspace` repository (private).
+- Editor, terminal, browser, notes, context and policy stay; the shell around them is built anew. This branch reaches `main` only with it.
+
+## D-028 A UI change is proven by pictures and video
+2026-12-24. Accepted by the owner. Comes before the new shell. For each UI pull request: the implementer looks at every step at phone and
+desktop size while building; a script plays the workflow and records it; an independent agent reviews the recording against the rulebook
+and may block; pictures and video are in the pull request; the owner merges. The fork is public, so recordings hold made-up data only.
